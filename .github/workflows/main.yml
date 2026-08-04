@@ -1,4 +1,4 @@
-name: Windows x64 Build
+name: Windows x86 CI
 
 on:
   push:
@@ -15,24 +15,32 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
       - name: Set up NuGet
         uses: NuGet/setup-nuget@v2
 
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Restore solution packages
-        run: nuget restore "Ink Canvas.sln"
+      - name: Static Store-readiness verification
+        run: python tools/verify_store_readiness.py
+
+      - name: Restore solution
+        run: msbuild "ScreenInkMaster.sln" /t:Restore /m /p:Configuration=Release /p:Platform=x86
 
       - name: Run model tests
-        run: dotnet test "Ink Canvas.Tests/Ink Canvas.Tests.csproj" --configuration Release --verbosity normal
+        run: dotnet test "ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj" --configuration Release --no-restore --verbosity normal
 
-      - name: Build desktop application (Release x64)
-        run: msbuild "Ink Canvas.sln" /m /t:"Ink Canvas" /p:Configuration=Release /p:Platform=x64 /p:GitFlow="Github Action"
+      - name: Build desktop application (Release x86)
+        run: msbuild "ScreenInkMaster/ScreenInkMaster.csproj" /m /t:Rebuild /p:Configuration=Release /p:Platform=x86
 
       - name: Upload desktop build
         uses: actions/upload-artifact@v4
         with:
-          name: Screen-Ink-Master-x64
-          path: Ink Canvas/bin/x64/Release/
+          name: Screen-Ink-Master-x86
+          path: ScreenInkMaster/bin/x86/Release/
           if-no-files-found: error

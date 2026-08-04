@@ -16,7 +16,7 @@ Screen Ink Master is a Windows desktop annotation and presentation tool for pen,
 
 ## Current release status
 
-The source in this repository is being prepared for the first Microsoft Store release. The first supported Store package is planned for Windows x64. The ARM packaging project is experimental and is not part of the first release.
+The source in this repository is being prepared for the first Microsoft Store release. The first supported Store package is planned as x86 because the bundled legacy ink-analysis dependency is 32-bit-required. This x86 package runs on both x86 and x64 Windows PCs; ARM64 is not supported in the first release.
 
 ## Source and upstream
 
@@ -37,3 +37,15 @@ See [PRIVACY.md](PRIVACY.md). The Store-preparation source removes the original 
 ## License
 
 Screen Ink Master is distributed under the GNU General Public License version 3. See [LICENSE](LICENSE). Complete corresponding source for each distributed Store version must remain available under GPL-3.0.
+
+## Microsoft Store release preparation
+
+The `StoreSubmission` directory contains the final English listing draft, Partner Center field values, x86 build/package automation, certification notes, screenshot guidance, and the new Screen Ink Master logo/MSIX assets.
+
+The first Store release is intentionally **x86 only**. A Partner Center product reservation and Visual Studio Store association are still required before a valid `.msixupload` can be generated because Microsoft assigns the package identity and publisher subject.
+
+## Store-build naming and architecture
+
+The user-facing product name is **Screen Ink Master**. Internal build outputs use `ScreenInkMaster` (for example, `ScreenInkMaster.exe`) so they are not confused with the upstream Ink Canvas product. The Microsoft Store package identity is not hard-coded; Partner Center assigns it during Store association.
+
+The first Store build targets **x86**, because the bundled legacy `IAWinFX.dll` dependency is marked 32-bit-required. It still runs on 64-bit Windows through Windows compatibility. An x64 package must not be published until that dependency is removed or replaced.

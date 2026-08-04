@@ -25,7 +25,7 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 - **Previous_Canvas_Mode**: Collapse_Button dabane se turant pehle ka canvas mode (drawing mode, selected pen/eraser tool, aur blackboard/desktop mode).
 - **Toolbar_Position**: `ViewboxFloatingBar.Margin` ki Left aur Top values, jo toolbar ki on-screen position define karti hain.
 - **Keep_Toolbar_Unfolded**: existing `Settings.Appearance.IsAlwaysUnfoldFloatingBar` setting, jo Toolbar_Main_Controls ko fold hone se rokti hai.
-- **Ink_Canvas_App**: pura Ink Canvas application.
+- **ScreenInkMaster_App**: pura Ink Canvas application.
 
 ## Requirements
 
@@ -35,12 +35,12 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 
 #### Acceptance Criteria
 
-1. WHILE Ink_Canvas_App Expanded_State me hai, THE Floating_Toolbar SHALL Collapse_Button ko Toolbar_Main_Controls ke andar visible rakhna.
-2. WHEN a user Collapse_Button par click karta hai, THE Ink_Canvas_App SHALL Collapsed_State enter karna.
-3. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Floating_Toolbar SHALL apni visibility `Collapsed` par set karna.
-4. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Ink_Canvas_App SHALL Restore_Button ko visible karna.
-5. WHILE Ink_Canvas_App Collapsed_State me hai, THE Ink_Canvas_App SHALL Restore_Button ke alawa Floating_Toolbar ka koi bhi control display nahi karna (Emoji_Fold_Button aur Toolbar_Main_Controls dono hidden rahenge).
-6. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Ink_Canvas_App SHALL Collapse transition ko 100 milliseconds ke andar complete karna.
+1. WHILE ScreenInkMaster_App Expanded_State me hai, THE Floating_Toolbar SHALL Collapse_Button ko Toolbar_Main_Controls ke andar visible rakhna.
+2. WHEN a user Collapse_Button par click karta hai, THE ScreenInkMaster_App SHALL Collapsed_State enter karna.
+3. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE Floating_Toolbar SHALL apni visibility `Collapsed` par set karna.
+4. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE ScreenInkMaster_App SHALL Restore_Button ko visible karna.
+5. WHILE ScreenInkMaster_App Collapsed_State me hai, THE ScreenInkMaster_App SHALL Restore_Button ke alawa Floating_Toolbar ka koi bhi control display nahi karna (Emoji_Fold_Button aur Toolbar_Main_Controls dono hidden rahenge).
+6. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE ScreenInkMaster_App SHALL Collapse transition ko 100 milliseconds ke andar complete karna.
 
 ### Requirement 2: Toolbar ko restore karna
 
@@ -48,10 +48,10 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 
 #### Acceptance Criteria
 
-1. WHEN a user Restore_Button par click karta hai without pointer ko move kiye, THE Ink_Canvas_App SHALL Expanded_State enter karna.
-2. WHEN Ink_Canvas_App Expanded_State enter karta hai, THE Ink_Canvas_App SHALL Restore_Button ki visibility `Collapsed` par set karna.
-3. WHEN Ink_Canvas_App Expanded_State enter karta hai, THE Floating_Toolbar SHALL Emoji_Fold_Button aur Toolbar_Main_Controls dono ko fully visible karna, with Toolbar_Main_Controls ki `ScaleTransform.ScaleX` value 1 aur `Opacity` value 1.
-4. WHEN Ink_Canvas_App Expanded_State enter karta hai, THE Ink_Canvas_App SHALL Expand transition ko 160 milliseconds ke andar complete karna.
+1. WHEN a user Restore_Button par click karta hai without pointer ko move kiye, THE ScreenInkMaster_App SHALL Expanded_State enter karna.
+2. WHEN ScreenInkMaster_App Expanded_State enter karta hai, THE ScreenInkMaster_App SHALL Restore_Button ki visibility `Collapsed` par set karna.
+3. WHEN ScreenInkMaster_App Expanded_State enter karta hai, THE Floating_Toolbar SHALL Emoji_Fold_Button aur Toolbar_Main_Controls dono ko fully visible karna, with Toolbar_Main_Controls ki `ScaleTransform.ScaleX` value 1 aur `Opacity` value 1.
+4. WHEN ScreenInkMaster_App Expanded_State enter karta hai, THE ScreenInkMaster_App SHALL Expand transition ko 160 milliseconds ke andar complete karna.
 5. THE Restore_Button SHALL Collapse_Button aur Emoji_Fold_Button se visually distinct icon dikhana, taaki user restore action ko pehchaan sake.
 
 ### Requirement 3: Restore_Button ki position aur drag
@@ -60,11 +60,11 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 
 #### Acceptance Criteria
 
-1. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Ink_Canvas_App SHALL Restore_Button ko us Toolbar_Position par display karna jo collapse se pehle Floating_Toolbar ki thi.
-2. WHEN a user Restore_Button ko press karke pointer move karta hai, THE Ink_Canvas_App SHALL Restore_Button ki position ko pointer ke movement ke saath update karna, using the same `Margin`-based drag mechanism as Emoji_Fold_Button (Left aur Top values update, Right value -2000 aur Bottom value -200 fixed).
-3. WHEN a drag operation ke baad user Restore_Button release karta hai, THE Ink_Canvas_App SHALL Collapsed_State me hi rehna aur Expanded_State me switch nahi karna.
+1. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE ScreenInkMaster_App SHALL Restore_Button ko us Toolbar_Position par display karna jo collapse se pehle Floating_Toolbar ki thi.
+2. WHEN a user Restore_Button ko press karke pointer move karta hai, THE ScreenInkMaster_App SHALL Restore_Button ki position ko pointer ke movement ke saath update karna, using the same `Margin`-based drag mechanism as Emoji_Fold_Button (Left aur Top values update, Right value -2000 aur Bottom value -200 fixed).
+3. WHEN a drag operation ke baad user Restore_Button release karta hai, THE ScreenInkMaster_App SHALL Collapsed_State me hi rehna aur Expanded_State me switch nahi karna.
 4. WHEN a user drag ke baad Restore_Button par click karta hai, THE Floating_Toolbar SHALL Restore_Button ki last dragged Toolbar_Position par appear hona.
-5. WHILE a user Restore_Button ko drag kar raha hai, THE Ink_Canvas_App SHALL drag capture overlay (`GridForFloatingBarDraging`) ko visible rakhna, aur release par usse `Collapsed` karna.
+5. WHILE a user Restore_Button ko drag kar raha hai, THE ScreenInkMaster_App SHALL drag capture overlay (`GridForFloatingBarDraging`) ko visible rakhna, aur release par usse `Collapsed` karna.
 
 ### Requirement 4: Canvas mode switching
 
@@ -72,12 +72,12 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 
 #### Acceptance Criteria
 
-1. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Ink_Canvas_App SHALL Previous_Canvas_Mode ko memory me record karna.
-2. WHEN Ink_Canvas_App Collapsed_State enter karta hai AND canvas already Cursor_Mode me nahi hai, THE Ink_Canvas_App SHALL canvas ko Cursor_Mode me switch karna, taaki pointer input neeche wali applications ko mile.
-3. WHEN Ink_Canvas_App Collapsed_State enter karta hai AND canvas already Cursor_Mode me hai, THE Ink_Canvas_App SHALL canvas mode ko unchanged rakhna.
-4. WHEN Ink_Canvas_App Expanded_State enter karta hai, THE Ink_Canvas_App SHALL recorded Previous_Canvas_Mode ko restore karna.
-5. IF Previous_Canvas_Mode record available nahi hai jab Expanded_State enter hota hai, THEN THE Ink_Canvas_App SHALL canvas ko Cursor_Mode me hi rakhna aur koi mode change nahi karna.
-6. WHEN Ink_Canvas_App Collapsed_State enter karta hai, THE Ink_Canvas_App SHALL user ke banaye hue strokes ko canvas se delete nahi karna (strokes preserve rahenge).
+1. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE ScreenInkMaster_App SHALL Previous_Canvas_Mode ko memory me record karna.
+2. WHEN ScreenInkMaster_App Collapsed_State enter karta hai AND canvas already Cursor_Mode me nahi hai, THE ScreenInkMaster_App SHALL canvas ko Cursor_Mode me switch karna, taaki pointer input neeche wali applications ko mile.
+3. WHEN ScreenInkMaster_App Collapsed_State enter karta hai AND canvas already Cursor_Mode me hai, THE ScreenInkMaster_App SHALL canvas mode ko unchanged rakhna.
+4. WHEN ScreenInkMaster_App Expanded_State enter karta hai, THE ScreenInkMaster_App SHALL recorded Previous_Canvas_Mode ko restore karna.
+5. IF Previous_Canvas_Mode record available nahi hai jab Expanded_State enter hota hai, THEN THE ScreenInkMaster_App SHALL canvas ko Cursor_Mode me hi rakhna aur koi mode change nahi karna.
+6. WHEN ScreenInkMaster_App Collapsed_State enter karta hai, THE ScreenInkMaster_App SHALL user ke banaye hue strokes ko canvas se delete nahi karna (strokes preserve rahenge).
 
 ### Requirement 5: Existing fold behaviour ke saath coexistence
 
@@ -86,11 +86,11 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 #### Acceptance Criteria
 
 1. THE Emoji_Fold_Button SHALL apna existing behaviour retain karna: press-and-move par Floating_Toolbar drag, aur press-without-move par Toolbar_Main_Controls ka fold/unfold toggle.
-2. WHERE Keep_Toolbar_Unfolded setting enabled hai, WHEN a user Collapse_Button par click karta hai, THE Ink_Canvas_App SHALL Collapsed_State enter karna (yeh setting Collapse_Button ko block nahi karegi).
-3. WHERE Keep_Toolbar_Unfolded setting enabled hai, WHEN Ink_Canvas_App Expanded_State enter karta hai, THE Floating_Toolbar SHALL Toolbar_Main_Controls ko fully unfolded dikhana.
-4. WHEN Ink_Canvas_App Expanded_State enter karta hai from Collapsed_State jisme collapse se pehle Toolbar_Main_Controls folded thi, THE Floating_Toolbar SHALL Toolbar_Main_Controls ko fully unfolded dikhana, taaki koi half-folded state visible na ho.
-5. WHILE Ink_Canvas_App Collapsed_State me hai, IF Ink_Canvas_App ka koi dusra flow (hotkey, PPT slideshow start/end, ya blackboard mode change) Toolbar_Main_Controls dikhane ki request karta hai, THEN THE Ink_Canvas_App SHALL Expanded_State enter karna aur Restore_Button ko hide karna.
-6. WHILE Ink_Canvas_App Collapsed_State me hai, THE Ink_Canvas_App SHALL Floating_Toolbar ke child controls par pointer input accept nahi karna (Floating_Toolbar hit-test se bahar rahega).
+2. WHERE Keep_Toolbar_Unfolded setting enabled hai, WHEN a user Collapse_Button par click karta hai, THE ScreenInkMaster_App SHALL Collapsed_State enter karna (yeh setting Collapse_Button ko block nahi karegi).
+3. WHERE Keep_Toolbar_Unfolded setting enabled hai, WHEN ScreenInkMaster_App Expanded_State enter karta hai, THE Floating_Toolbar SHALL Toolbar_Main_Controls ko fully unfolded dikhana.
+4. WHEN ScreenInkMaster_App Expanded_State enter karta hai from Collapsed_State jisme collapse se pehle Toolbar_Main_Controls folded thi, THE Floating_Toolbar SHALL Toolbar_Main_Controls ko fully unfolded dikhana, taaki koi half-folded state visible na ho.
+5. WHILE ScreenInkMaster_App Collapsed_State me hai, IF ScreenInkMaster_App ka koi dusra flow (hotkey, PPT slideshow start/end, ya blackboard mode change) Toolbar_Main_Controls dikhane ki request karta hai, THEN THE ScreenInkMaster_App SHALL Expanded_State enter karna aur Restore_Button ko hide karna.
+6. WHILE ScreenInkMaster_App Collapsed_State me hai, THE ScreenInkMaster_App SHALL Floating_Toolbar ke child controls par pointer input accept nahi karna (Floating_Toolbar hit-test se bahar rahega).
 
 ### Requirement 6: State persistence aur startup
 
@@ -98,9 +98,9 @@ Collapsed_State session-only hai: settings file me save nahi hota, aur app hames
 
 #### Acceptance Criteria
 
-1. WHEN Ink_Canvas_App start hota hai, THE Ink_Canvas_App SHALL Expanded_State me initialize hona.
-2. WHEN Ink_Canvas_App start hota hai, THE Ink_Canvas_App SHALL Restore_Button ki visibility `Collapsed` par set karna.
-3. WHEN a user Collapse_Button ya Restore_Button par click karta hai, THE Ink_Canvas_App SHALL settings file me koi value write nahi karna (Collapsed_State session-only hai).
+1. WHEN ScreenInkMaster_App start hota hai, THE ScreenInkMaster_App SHALL Expanded_State me initialize hona.
+2. WHEN ScreenInkMaster_App start hota hai, THE ScreenInkMaster_App SHALL Restore_Button ki visibility `Collapsed` par set karna.
+3. WHEN a user Collapse_Button ya Restore_Button par click karta hai, THE ScreenInkMaster_App SHALL settings file me koi value write nahi karna (Collapsed_State session-only hai).
 
 ### Requirement 7: Visual consistency
 

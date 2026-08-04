@@ -12,6 +12,6 @@
 - Added stylus drag-to-scroll support.
 - Removed the original third-party updater and startup notice server calls.
 - Removed the original Store certificate and association references.
-- Prepared English x64-first MSIX metadata.
+- Prepared English x86-first MSIX metadata because the legacy ink-analysis component is 32-bit-required.
 
 This entry describes source preparation. A final release date must be added when the Store build is created and tested.

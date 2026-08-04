@@ -1,16 +1,20 @@
-# Screen Ink Master - Microsoft Store Listing Draft
+# Screen Ink Master — Microsoft Store Listing
 
 ## Product name
 
 Screen Ink Master
 
-## Publisher display name
+## Publisher
 
 Shankar Lal Yadav
 
-## Recommended pricing model
+## Store language
 
-Paid base product with a free trial configured in Partner Center. Pricing and trial availability are Store settings and are not hard-coded in this source-preparation package.
+English (United States)
+
+## Pricing
+
+Paid app with a 15-day, full-featured free trial. Suggested launch price: select the Partner Center price tier closest to INR 199 in India and review the automatically converted prices for other markets.
 
 ## Short description
 
@@ -18,27 +22,36 @@ Draw, annotate, present, and teach with pen, touch, mouse, effect pens, and lase
 
 ## Full description
 
-Screen Ink Master is a flexible Windows annotation and presentation application designed for teachers, students, presenters, and anyone who wants to draw directly over their screen.
+Screen Ink Master is a flexible Windows annotation and presentation app for teachers, students, presenters, and anyone who wants to write or draw directly over the screen.
 
-Write with a digital pen, touch input, or mouse. Choose standard ink or expressive rainbow, neon, glow, and other effect pens. Use the fading laser pointer during a presentation, collapse the floating toolbar when you need more room, take screenshots, save ink, and work with optional Microsoft PowerPoint integration.
+Use a digital pen, touch input, or mouse. Choose standard ink or expressive rainbow, neon, and glow effects. Highlight ideas with a fading laser pointer, collapse the floating toolbar when you need more space, capture screenshots, save and reopen ink, use shape tools, and work with optional Microsoft PowerPoint integration.
 
-Screen Ink Master is open-source software licensed under GNU GPL version 3. It is an independently modified distribution based on the Ink Canvas open-source project. Complete corresponding source code for each released version is available from the developer's public GitHub repository.
+The app stores its settings and user-created content locally unless you explicitly choose to save or share a file. No account is required.
+
+Screen Ink Master is open-source software licensed under GNU GPL version 3. It is an independently modified distribution based on the Ink Canvas open-source project. Complete corresponding source code for every released version is available from the developer's public GitHub repository.
 
 ## Key features
 
-- Pen, touch, and mouse drawing
+- Draw with pen, touch, or mouse
 - Premium pen cursor designs
-- Rainbow, neon, glow, and other effect pens
+- Rainbow, neon, glow, and standard ink styles
 - Fading laser pointer mode
-- Floating toolbar with collapse and restore controls
+- Floating toolbar with collapse and restore
 - Undo and redo
-- Save and open ink files
+- Save and reopen ink files
 - Screenshot capture
 - Shape tools and managed recognition fallback
-- Presentation-oriented controls
 - Optional Microsoft PowerPoint integration
-- Local settings and local document storage
+- Local-first settings and file storage
 - Open-source GPL-3.0 source code
+
+## Search terms
+
+screen annotation, digital ink, whiteboard, presentation, teacher, stylus, drawing, laser pointer, PowerPoint, screenshot
+
+## Support
+
+shakarlalyadav2525@gmail.com
 
 ## Source code
 
@@ -48,44 +61,21 @@ https://github.com/rishu856085/Screen-Ink-Master
 
 https://github.com/rishu856085/Screen-Ink-Master/blob/main/PRIVACY.md
 
-## Support
+## Category
 
-shakarlalyadav2525@gmail.com
+Productivity
 
-## Suggested category
-
-Productivity. Verify the currently available Partner Center category and subcategory options at submission time.
-
-## System requirements draft
+## System requirements
 
 - Windows 10 version 1607 or later, or Windows 11
-- x64 processor for the first Store release
+- x86 or x64 Windows PC (the Store package itself is x86)
 - Mouse, touch screen, or pen input
-- Microsoft Office is optional and is required only for PowerPoint-specific integration
+- Microsoft Office is optional and is needed only for PowerPoint-specific integration
 
 ## First release notes
 
-Initial Screen Ink Master release with premium pen cursors, effect pens, laser pointer mode, toolbar collapse/restore, stylus scrolling, shape-recognition fallback, and Store-safe update behavior.
+Initial Screen Ink Master release featuring premium pen cursors, effect pens, fading laser pointer mode, floating-toolbar collapse and restore, stylus scrolling, shape-recognition fallback, and Microsoft Store-managed updates.
 
-## GPL disclosure
+## Copyright and trademark
 
-Screen Ink Master is licensed under GNU General Public License version 3. Complete corresponding source code is available at the source-code URL above. Users retain the rights granted by GPL-3.0.
-
-## Certification notes
-
-Screen Ink Master is a packaged WPF desktop application and uses the `runFullTrust` restricted capability.
-
-No login is required.
-
-Testing steps:
-
-1. Launch the app.
-2. Draw using a mouse, touch screen, or stylus.
-3. Test pen colors, widths, premium cursor options, and effect pens.
-4. Enable laser pointer mode and confirm strokes fade automatically.
-5. Test undo and redo.
-6. Test screenshot capture and local ink save/open.
-7. Test floating toolbar collapse and restore.
-8. Microsoft Office is optional. Normal drawing features must work when Office is not installed.
-
-The application does not contact the original Ink Canvas update or notice server. Microsoft Store is intended to manage Store package updates.
+Copyright © 2026 Shankar Lal Yadav. Screen Ink Master branding and artwork are original to this distribution. The program remains licensed under GPL-3.0 and includes attribution to upstream Ink Canvas contributors.

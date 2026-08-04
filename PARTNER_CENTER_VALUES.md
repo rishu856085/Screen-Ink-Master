@@ -1,27 +1,33 @@
-# Partner Center Values for Screen Ink Master
+# Partner Center values
 
-Use these values when creating the product and submission.
+Use the following values after signing in to the Windows Apps & Games dashboard.
 
-- Product name: `Screen Ink Master`
-- Publisher display name: `Shankar Lal Yadav`
-- Support email: `shakarlalyadav2525@gmail.com`
-- Source repository: `https://github.com/rishu856085/Screen-Ink-Master`
-- Privacy URL after full source upload: `https://github.com/rishu856085/Screen-Ink-Master/blob/main/PRIVACY.md`
-- Store language: `English (United States)` / `en-US`
-- First package architecture: `x64`
-- First version: `1.0.0.0`
-- Recommended availability model: `Paid` with a free trial
-- Suggested category: `Productivity` (verify current available subcategories)
+| Field | Value |
+|---|---|
+| Product type | MSIX or PWA app |
+| Product name | Screen Ink Master |
+| Publisher display name | Shankar Lal Yadav |
+| Default language | English (United States) / en-US |
+| Category | Productivity |
+| Architecture | x86 |
+| Version | 1.0.0.0 |
+| Pricing model | Paid |
+| Free trial | Time-limited, 15 days, full features |
+| Suggested India launch price | Nearest available tier to INR 199 |
+| Support email | shakarlalyadav2525@gmail.com |
+| Source URL | https://github.com/rishu856085/Screen-Ink-Master |
+| Privacy URL | https://github.com/rishu856085/Screen-Ink-Master/blob/main/PRIVACY.md |
+| Login required | No |
+| Microsoft Office required | No; optional for PowerPoint integration |
 
-## Values that Partner Center must generate
+## Values that must come from Partner Center
 
-Do not invent these values and do not reuse the original WXRIW values:
+Do not invent or manually reuse upstream values:
 
 - Package identity name
 - Publisher subject/CN
-- Store ID
-- Product ID
-- Store association file
-- Signing certificate relationship
+- Store ID and product ID
+- Store association XML
+- Signing relationship
 
-After reserving the product name, use Visual Studio's **Associate App with the Store** command. The generated Store identity must replace the local placeholder identity currently present in the preparation source.
+After reserving the product, right-click `ScreenInkMaster.Package` in Visual Studio and select **Publish → Associate App with the Store**. Choose the reserved `Screen Ink Master` product. Commit the generated `Package.StoreAssociation.xml` only if you are comfortable keeping the non-secret Store identity metadata in the public repository; never commit a private `.pfx` or password.

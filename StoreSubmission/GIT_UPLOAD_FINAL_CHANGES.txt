@@ -1,0 +1,15 @@
+Execute these changes; do not merely describe them.
+
+Target repository:
+https://github.com/rishu856085/Screen-Ink-Master
+
+1. Back up the current main branch.
+2. Replace the repository working tree with the contents of the supplied `Screen-Ink-Master-Store-Final-Prep` source folder, while preserving `.git`.
+3. Do not commit any `.pfx`, `.cer` private key, password, OTP, bank/tax document, `bin`, `obj`, `AppPackages`, or `StoreSubmission/BuildOutput` content.
+4. Run `python tools/verify_store_readiness.py`.
+5. Commit all source, documentation, scripts, logo, and MSIX assets with message:
+   `Finalize Screen Ink Master Store assets and submission automation`
+6. Push to `main`.
+7. Report the final commit SHA and a clean `git status`.
+
+Important: Partner Center-generated identity is not included yet. After the publisher reserves the product and associates it in Visual Studio, commit `Package.StoreAssociation.xml` only if desired, but never commit a private certificate.

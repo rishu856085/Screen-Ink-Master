@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>8.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>ScreenInkMaster.Tests</AssemblyName>
+    <RootNamespace>ScreenInkMaster.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.6.6" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.6" />
+    <PackageReference Include="FsCheck.Xunit" Version="2.16.6" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Direct ProjectReference to main project avoided because it pulls in WPF, Office Interop,
+      and WinMD dependencies that break test execution under dotnet test.
+      Instead, we link the pure model file directly — it has zero WPF dependencies.
+    -->
+    <Compile Include="..\ScreenInkMaster\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />
+  </ItemGroup>
+
+</Project>

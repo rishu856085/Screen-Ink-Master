@@ -4,17 +4,17 @@
 
 Implementation do layers me hoti hai, aur order deliberately "pure model pehle, WPF baad me" hai:
 
-1. **Pure model** (`Ink Canvas/Helpers/FloatingToolbarCollapseModel.cs`) — saari transition decision logic (collapse, restore, drag, external show request, visual mirroring math) WPF types ke bina. Yahi layer 13 correctness properties ke against FsCheck se test hoti hai, bina UI thread ke.
+1. **Pure model** (`ScreenInkMaster/Helpers/FloatingToolbarCollapseModel.cs`) — saari transition decision logic (collapse, restore, drag, external show request, visual mirroring math) WPF types ke bina. Yahi layer 13 correctness properties ke against FsCheck se test hoti hai, bina UI thread ke.
 2. **WPF adapter** — `MainWindow.xaml` me naya Collapse_Button + `ViewboxFloatingBarRestore`, aur `MainWindow.xaml.cs` me state fields, `CanvasModeSnapshot`, transition methods, position/scale/opacity sync, shared drag engine, interception guard, aur startup init.
 
-Test project (`Ink Canvas.Tests`, xUnit + FsCheck, net472) repo me pehli baar add ho raha hai, aur wo **sirf** pure model ko drive karta hai. WPF-level cheezein (styling, hit-testing, PPT flows) design ki manual checklist par chhodi gayi hain — unke liye koi automated task nahi hai.
+Test project (`ScreenInkMaster.Tests`, xUnit + FsCheck, net472) repo me pehli baar add ho raha hai, aur wo **sirf** pure model ko drive karta hai. WPF-level cheezein (styling, hit-testing, PPT flows) design ki manual checklist par chhodi gayi hain — unke liye koi automated task nahi hai.
 
 Language: C# 8.0, .NET Framework 4.7.2 (classic `.csproj`), build MSBuild se.
 
 ## Tasks
 
 - [x] 1. Pure model ka skeleton aur test harness khada karo
-  - [x] 1.1 `Ink Canvas/Helpers/FloatingToolbarCollapseModel.cs` banao — sirf types aur state
+  - [x] 1.1 `ScreenInkMaster/Helpers/FloatingToolbarCollapseModel.cs` banao — sirf types aur state
     - `ToolbarVisualState` enum (`Expanded`, `Collapsed`), `SideEffect` enum (`EnterCursorMode`, `RestoreCanvasMode`, `ForceUnfoldMainControls`, `ShowDragOverlay`, `HideDragOverlay`, `SuppressAutoClear`, `ReleaseAutoClear`)
     - `BarPosition` struct with `Left`/`Top` fields aur `Right = -2000`, `Bottom = -200` constants
     - `CanvasMode` struct (`IsCursorMode`, `BoardMode`, `EditingMode` as int, `ForceEraser`, `InkColorIndex`, `DrawingShapeMode`)
@@ -22,11 +22,11 @@ Language: C# 8.0, .NET Framework 4.7.2 (classic `.csproj`), build MSBuild se.
     - Koi `System.Windows` reference nahi — file `Ink Canvas.csproj` ke `<Compile>` list me add karo
     - _Requirements: 3.2, 4.1, 6.1, 6.3_
 
-  - [x] 1.2 `Ink Canvas.Tests` project setup karo
-    - `Ink Canvas.Tests/Ink Canvas.Tests.csproj` banao: `net472`, xUnit + `xunit.runner.visualstudio` + `Microsoft.NET.Test.Sdk` + `FsCheck.Xunit`, saare package versions pinned
-    - `Ink Canvas.sln` me project add karo (`dotnet sln "Ink Canvas.sln" add`), aur `Ink Canvas/Ink Canvas.csproj` ka `ProjectReference` daalo
-    - Agar main project ka reference Office interop / WPF ke wajah se test run todta hai, fallback: `FloatingToolbarCollapseModel.cs` ko `<Compile Include="..\Ink Canvas\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />` se link karo aur reason ko csproj comment me note karo
-    - Pure model `internal` hai, isliye main project me `[assembly: InternalsVisibleTo("Ink Canvas.Tests")]` add karo (`Properties/AssemblyInfo.cs`)
+  - [x] 1.2 `ScreenInkMaster.Tests` project setup karo
+    - `ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj` banao: `net472`, xUnit + `xunit.runner.visualstudio` + `Microsoft.NET.Test.Sdk` + `FsCheck.Xunit`, saare package versions pinned
+    - `ScreenInkMaster.sln` me project add karo (`dotnet sln "ScreenInkMaster.sln" add`), aur `ScreenInkMaster/ScreenInkMaster.csproj` ka `ProjectReference` daalo
+    - Agar main project ka reference Office interop / WPF ke wajah se test run todta hai, fallback: `FloatingToolbarCollapseModel.cs` ko `<Compile Include="..\ScreenInkMaster\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />` se link karo aur reason ko csproj comment me note karo
+    - Pure model `internal` hai, isliye main project me `[assembly: InternalsVisibleTo("ScreenInkMaster.Tests")]` add karo (`Properties/AssemblyInfo.cs`)
     - _Requirements: 6.3_
 
   - [ ]* 1.3 Harness smoke test likho
@@ -204,11 +204,11 @@ Language: C# 8.0, .NET Framework 4.7.2 (classic `.csproj`), build MSBuild se.
 
 - [x] 8. Build aur verify
   - [x] 8.1 MSBuild se dono projects build karo
-    - `msbuild "Ink Canvas.sln" /p:Configuration=Debug /p:Platform="Any CPU" /restore` chalao aur XAML markup-compile + C# errors zero karo
+    - `msbuild "ScreenInkMaster.sln" /p:Configuration=Debug /p:Platform="Any CPU" /restore` chalao aur XAML markup-compile + C# errors zero karo
     - _Requirements: 1.1, 6.1_
 
   - [ ]* 8.2 Pura test suite run karo
-    - `dotnet test "Ink Canvas.Tests/Ink Canvas.Tests.csproj"` (ya `vstest.console` net472 ke liye), saari 13 properties + unit tests green
+    - `dotnet test "ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj"` (ya `vstest.console` net472 ke liye), saari 13 properties + unit tests green
     - _Requirements: 1.2, 2.1, 3.2, 4.4, 5.5, 6.3, 7.4_
 
 - [x] 9. Final checkpoint

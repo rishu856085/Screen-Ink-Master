@@ -12,21 +12,21 @@
 ## Restore and build the desktop app
 
 1. Clone this repository.
-2. Open `Ink Canvas.sln` in Visual Studio 2022.
+2. Open `ScreenInkMaster.sln` in Visual Studio 2022.
 3. Allow Visual Studio/NuGet to restore package references.
-4. Select `Release` and `x64`.
+4. Select `Release` and `x86`.
 5. Build the solution.
-6. Run the `Ink Canvas` project to test the desktop application. The internal project name is retained temporarily to reduce migration risk; the user-facing product name is Screen Ink Master.
+6. Run the `ScreenInkMaster` project to test the desktop application. The executable is `ScreenInkMaster.exe`; the user-facing product name remains `Screen Ink Master`.
 
 ## Build the MSIX package
 
 1. Reserve `Screen Ink Master` in Microsoft Partner Center.
-2. Right-click `Ink Canvas Packaging`.
+2. Right-click `ScreenInkMaster.Package`.
 3. Choose **Publish > Associate App with the Store**.
 4. Select the reserved Screen Ink Master product.
 5. Confirm that Visual Studio replaced the local placeholder package identity with the Partner Center identity.
 6. Choose **Publish > Create App Packages**.
-7. Select Microsoft Store distribution, `Release`, and `x64`.
+7. Select Microsoft Store distribution, `Release`, and `x86`.
 8. Generate the `.msixupload` file.
 
 Do not use the ARM packaging project for the first release. Do not restore the removed WXRIW certificate, package identity, Store association, updater, or notice server.

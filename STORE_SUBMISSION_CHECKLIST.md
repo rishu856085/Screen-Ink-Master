@@ -2,9 +2,9 @@
 
 - [ ] Reserve the product name `Screen Ink Master` in Partner Center.
 - [ ] Verify publisher display name `Shankar Lal Yadav`.
-- [ ] Associate `Ink Canvas Packaging` with the reserved product.
+- [ ] Associate `ScreenInkMaster.Package` with the reserved product.
 - [ ] Confirm the final Partner Center identity replaced local placeholder identity values.
-- [ ] Use Release x64 only for the first Store package.
+- [ ] Use Release x86 only for the first Store package.
 - [ ] Replace every original Ink Canvas logo/Store asset with new Screen Ink Master artwork.
 - [ ] Verify all third-party redistribution rights.
 - [ ] Run a clean build from current source.

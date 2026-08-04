@@ -16,9 +16,9 @@ EASIEST METHOD - GITHUB DESKTOP
 6. Allow files with the same name to be replaced.
 7. Confirm these folders are present:
      Ink Canvas
-     Ink Canvas Packaging
-     Ink Canvas for ARM Packaging
-     Ink Canvas.Tests
+     ScreenInkMaster.Package
+     Unsupported ARM packaging
+     ScreenInkMaster.Tests
      .github
      docs
 8. In GitHub Desktop, enter summary:

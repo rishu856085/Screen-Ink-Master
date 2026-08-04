@@ -671,7 +671,7 @@ Pure transitions: `Collapse(state, canvasMode)`, `Restore(state)`, `BeginDrag(st
 
 ## Testing Strategy
 
-Repo me abhi koi test project nahi hai. Property-based coverage ke liye ek chhota project add hoga — `Ink Canvas.Tests` (xUnit + FsCheck), jo sirf `Helpers/FloatingToolbarCollapseModel.cs` (pure logic) ko reference karta hai. UI-level cheezein us project me nahi jaati.
+Repo me abhi koi test project nahi hai. Property-based coverage ke liye ek chhota project add hoga — `ScreenInkMaster.Tests` (xUnit + FsCheck), jo sirf `Helpers/FloatingToolbarCollapseModel.cs` (pure logic) ko reference karta hai. UI-level cheezein us project me nahi jaati.
 
 **Property tests (FsCheck, minimum 100 iterations per property):**
 - Properties 1-13 above, sab pure model ke against.

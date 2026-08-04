@@ -1,0 +1,42 @@
+name: Store package x86
+
+on:
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Verify Store association exists
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "ScreenInkMaster.Package/Package.StoreAssociation.xml")) {
+            throw "Associate the packaging project with Screen Ink Master in Visual Studio and commit Package.StoreAssociation.xml before using this workflow."
+          }
+          $manifest = Get-Content -Raw "ScreenInkMaster.Package/Package.appxmanifest"
+          if ($manifest -match 'PartnerCenter\.Placeholder' -or $manifest -match 'CN=PartnerCenterPlaceholder') {
+            throw "The local placeholder identity is still present. Re-associate the packaging project with Partner Center."
+          }
+
+      - name: Run tests and create Store upload package
+        shell: pwsh
+        run: ./StoreSubmission/BUILD_STORE_PACKAGE.ps1 -SkipWack
+
+      - name: Upload Store package and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screen-Ink-Master-StoreUpload-x86
+          path: StoreSubmission/BuildOutput/
+          if-no-files-found: error

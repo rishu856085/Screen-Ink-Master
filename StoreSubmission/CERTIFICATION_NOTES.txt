@@ -1,0 +1,34 @@
+SCREEN INK MASTER — NOTES FOR MICROSOFT STORE CERTIFICATION
+===========================================================
+
+App type:
+Packaged WPF desktop application using Desktop Bridge/MSIX.
+
+Restricted capability:
+runFullTrust is required because the product is a packaged WPF desktop application that performs local file operations, screen annotation, screenshot capture, optional PowerPoint integration, and desktop input handling.
+
+Login:
+No login or test account is required.
+
+Core test procedure:
+1. Launch Screen Ink Master.
+2. Draw using a mouse, touch screen, or stylus.
+3. Change pen color and width.
+4. Test standard, rainbow, neon, and glow ink styles.
+5. Test the premium pen cursor choices.
+6. Enable laser pointer mode and confirm that laser strokes fade.
+7. Test Undo and Redo.
+8. Test floating-toolbar collapse and restore.
+9. Capture a screenshot.
+10. Save an ink file and reopen it.
+11. Open shape tools and draw several shapes.
+
+Optional dependency:
+Microsoft Office is optional. Normal drawing, annotation, screenshot, file, and toolbar functions must work when Office is not installed. PowerPoint-specific integration can be tested only when a compatible desktop Microsoft PowerPoint installation is present.
+
+Network/privacy:
+The application does not contact the original Ink Canvas update or notice server. Store package updates are managed by Microsoft Store. The app does not require an account. The privacy policy is available from the Store listing and from the public source repository.
+
+Open source:
+The program is licensed under GNU GPL version 3. Complete corresponding source code is available at:
+https://github.com/rishu856085/Screen-Ink-Master
