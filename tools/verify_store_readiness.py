@@ -35,7 +35,7 @@ for stale in ['Ink Canvas.sln', 'Ink Canvas', 'Ink Canvas Packaging', 'Ink Canva
 for p in root.rglob('*'):
     if p.is_dir() and p.name.lower() in {'bin', 'obj', 'apppackages', '.vs'}:
         errors.append(f"Generated directory must not be committed: {p.relative_to(root)}")
-    if p.is_file() and p.suffix.lower() in {'.pfx', '.snk'}:
+    if p.is_file() and p.suffix.lower() in {'.pfx', '.p12', '.snk', '.cer'}:
         errors.append(f"Private signing/key file must not be committed: {p.relative_to(root)}")
 
 for xml_file in [
@@ -55,19 +55,82 @@ for xaml in (root / 'ScreenInkMaster').rglob('*.xaml'):
     except Exception as exc:
         errors.append(f"Invalid XAML XML {xaml.relative_to(root)}: {exc}")
 
-forbidden = [
+forbidden_exact = [
     '63265WXRIW.9875F4656CA2',
     'FD2EEB64-9B3F-4B12-B833-80497D4F956C',
     'ink.wxriw.cn:1957',
     '9NXJFDD97XJ3',
 ]
-scan_ext = {'.cs', '.xaml', '.xml', '.config', '.manifest', '.csproj', '.wapproj', '.sln', '.ps1', '.yml', '.yaml'}
+
+forbidden_url_patterns = [
+    (
+        re.compile(
+            r'https?://[^\s"\'<>]*(?:ink\.wxriw\.cn|qq\.com|'
+            r'tencent\.(?:com|cn)|masez)[^\s"\'<>]*',
+            re.IGNORECASE,
+        ),
+        'old WXRIW/QQ/Tencent/MASEZ URL',
+    ),
+]
+
+scan_ext = {
+    '.cs', '.xaml', '.xml', '.config', '.manifest', '.csproj', '.wapproj',
+    '.sln', '.ps1', '.yml', '.yaml', '.md', '.txt', '.json', '.props',
+    '.targets', '.resx', '.settings',
+}
+
+runtime_ext = {
+    '.cs', '.xaml', '.xml', '.config', '.manifest', '.resx', '.settings',
+}
+
+url_pattern = re.compile(r'https?://[^\s"\'<>]+', re.IGNORECASE)
+
+standard_namespace_prefixes = tuple(
+    value.casefold()
+    for value in (
+        'http://schemas.microsoft.com/',
+        'https://schemas.microsoft.com/',
+        'http://www.w3.org/',
+        'https://www.w3.org/',
+        'http://schemas.openxmlformats.org/',
+        'https://schemas.openxmlformats.org/',
+    )
+)
+
+approved_runtime_url_prefixes = tuple(
+    value.casefold()
+    for value in (
+        'https://github.com/rishu856085/Screen-Ink-Master',
+        'https://github.com/InkCanvas/Ink-Canvas',
+    )
+)
+
 for p in root.rglob('*'):
     if p.is_file() and p.suffix.lower() in scan_ext:
         text = p.read_text(encoding='utf-8-sig', errors='ignore')
-        for token in forbidden:
-            if token in text:
+        lowered = text.casefold()
+
+        for token in forbidden_exact:
+            if token.casefold() in lowered:
                 errors.append(f"Forbidden upstream identity/server token {token!r} in {p.relative_to(root)}")
+
+        for pattern, label in forbidden_url_patterns:
+            for match in pattern.finditer(text):
+                errors.append(
+                    f"Forbidden {label} {match.group(0)!r} in {p.relative_to(root)}"
+                )
+
+        if p.suffix.lower() in runtime_ext:
+            for match in url_pattern.finditer(text):
+                url = match.group(0).rstrip(').,;')
+                folded = url.casefold()
+                if folded.startswith(standard_namespace_prefixes):
+                    continue
+                if folded.startswith(approved_runtime_url_prefixes):
+                    continue
+                warnings.append(
+                    f"Review unapproved runtime URL {url!r} in {p.relative_to(root)}"
+                )
 
 app_project = (root / 'ScreenInkMaster/ScreenInkMaster.csproj').read_text(encoding='utf-8-sig')
 for expected in [
