@@ -57,9 +57,6 @@ namespace Ink_Canvas
         public int EraserSize { get; set; } = 2;
         [JsonProperty("eraserType")]
         public int EraserType { get; set; } = 0; // 0 - Toggle mode     1 - Area eraser    2 - Stroke eraser
-        /// <summary>0 = existing Normal eraser, 1 = freeform Lasso eraser.</summary>
-        [JsonProperty("eraserToolMode")]
-        public int EraserToolMode { get; set; } = 0;
         [JsonProperty("hideStrokeWhenSelecting")]
         public bool HideStrokeWhenSelecting { get; set; } = true;
 

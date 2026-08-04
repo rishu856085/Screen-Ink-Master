@@ -1,0 +1,40 @@
+SCREEN INK MASTER - FULL SOURCE UPLOAD
+======================================
+
+Repository:
+https://github.com/rishu856085/Screen-Ink-Master
+
+The current online repository was incomplete when checked: it showed root files but not the main source folders. Upload the entire contents of this prepared folder, not the ZIP file itself.
+
+EASIEST METHOD - GITHUB DESKTOP
+-------------------------------
+1. Install GitHub Desktop.
+2. Sign in to GitHub.
+3. Clone: rishu856085/Screen-Ink-Master
+4. Open the cloned folder in File Explorer.
+5. Copy ALL files and folders from this prepared source folder into the cloned folder.
+6. Allow files with the same name to be replaced.
+7. Confirm these folders are present:
+     Ink Canvas
+     Ink Canvas Packaging
+     Ink Canvas for ARM Packaging
+     Ink Canvas.Tests
+     .github
+     docs
+8. In GitHub Desktop, enter summary:
+     Import complete Screen Ink Master source and Store preparation
+9. Click Commit to main.
+10. Click Push origin.
+11. Refresh the GitHub webpage and confirm the folders are visible.
+
+DO NOT UPLOAD
+-------------
+- bin folders
+- obj folders
+- .vs folder
+- AppPackages output
+- .pfx certificates
+- Package.StoreAssociation.xml
+- passwords, OTPs, tax forms, or Partner Center credentials
+
+After Partner Center association, do not commit Store certificates or private account files.

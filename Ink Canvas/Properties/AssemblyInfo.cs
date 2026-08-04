@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -8,12 +8,12 @@ using System.Windows;
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information
 // associated with an assembly.
-[assembly: AssemblyTitle("Ink Canvas")]
-[assembly: AssemblyDescription("")]
+[assembly: AssemblyTitle("Screen Ink Master")]
+[assembly: AssemblyDescription("A pen, touch, and mouse annotation application for Windows.")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("WXRIW")]
-[assembly: AssemblyProduct("Ink Canvas")]
-[assembly: AssemblyCopyright("Copyright © XY Wang 2023")]
+[assembly: AssemblyCompany("Shankar Lal Yadav")]
+[assembly: AssemblyProduct("Screen Ink Master")]
+[assembly: AssemblyCopyright("Copyright © 2026 Shankar Lal Yadav; based on GPL-3.0 Ink Canvas contributors")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
@@ -52,5 +52,5 @@ using System.Windows;
 // You can specify all the values or you can default the Build and Revision Numbers
 // by using the '*' as shown below:
 // [assembly: AssemblyVersion("1.0.*")]
-[assembly: AssemblyVersion("4.0.0.0")]
-[assembly: AssemblyFileVersion("4.0.0.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]

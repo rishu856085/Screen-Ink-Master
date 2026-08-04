@@ -1,79 +1,38 @@
-name: .NET Build
+name: Windows x64 Build
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-
-  build:
+  build-and-test:
     runs-on: windows-latest
 
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3.5.2
-      with:
-        fetch-depth: 0
+      - name: Check out source
+        uses: actions/checkout@v4
 
-    # 安装 .NET Core
-    - name: Install .NET Core
-      uses: actions/setup-dotnet@v3.0.3
-      with:
-        dotnet-version: '6.0.x'
-        
-    # 安装 NuGet
-    - name: Setup NuGet
-      uses: NuGet/setup-nuget@v1.2.0
-      with:
-        nuget-version: '5.x'
+      - name: Set up NuGet
+        uses: NuGet/setup-nuget@v2
 
-    # 还原 NuGet 包
-    - name: NuGet restore
-      run: nuget restore
-      
-    # 添加 MSBuild.exe 到环境变量: https://github.com/microsoft/setup-msbuild
-    - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v1.3.1
+      - name: Set up MSBuild
+        uses: microsoft/setup-msbuild@v2
 
-    # 编译整个项目
-    - name: Build the solution
-      run: |
-        msbuild -t:restore /p:GitFlow="Github Action"
-        msbuild -target:"Ink Canvas" /p:Configuration=Release /p:Platform="Any CPU" /p:GitFlow="Github Action"
-      env:
-        Configuration: ${{ matrix.configuration }}
+      - name: Restore solution packages
+        run: nuget restore "Ink Canvas.sln"
 
-    - name: Build the solution (x64)
-      run: |
-        msbuild -t:restore /p:GitFlow="Github Action"
-        msbuild -target:"Ink Canvas" /p:Configuration=Release /p:Platform="x64" /p:GitFlow="Github Action"
-      env:
-        Configuration: ${{ matrix.configuration }}
+      - name: Run model tests
+        run: dotnet test "Ink Canvas.Tests/Ink Canvas.Tests.csproj" --configuration Release --verbosity normal
 
-    - name: Build the solution (ARM64)
-      run: |
-        msbuild -t:restore /p:GitFlow="Github Action"
-        msbuild -target:"Ink Canvas" /p:Configuration=Release /p:Platform="ARM64" /p:GitFlow="Github Action"
-      env:
-        Configuration: ${{ matrix.configuration }}
-        
-    # 上传编译成品
-    - name: Upload to artifact
-      uses: actions/upload-artifact@main
-      with:
-        name: Ink-Canvas
-        path: Ink Canvas/bin/Release
-        
-    - name: Upload to artifact (x64)
-      uses: actions/upload-artifact@main
-      with:
-        name: Ink-Canvas-x64
-        path: Ink Canvas/bin/x64/Release
-        
-    - name: Upload to artifact (ARM64)
-      uses: actions/upload-artifact@main
-      with:
-        name: Ink-Canvas-ARM64
-        path: Ink Canvas/bin/ARM64/Release
+      - name: Build desktop application (Release x64)
+        run: msbuild "Ink Canvas.sln" /m /t:"Ink Canvas" /p:Configuration=Release /p:Platform=x64 /p:GitFlow="Github Action"
+
+      - name: Upload desktop build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Screen-Ink-Master-x64
+          path: Ink Canvas/bin/x64/Release/
+          if-no-files-found: error

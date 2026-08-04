@@ -12,7 +12,6 @@ using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -396,29 +395,8 @@ namespace Ink_Canvas
         {
             var inkCanvas1 = sender as InkCanvas;
             if (inkCanvas1 == null) return;
-
-            if (drawingShapeMode != 0 &&
-                inkCanvas1.EditingMode != InkCanvasEditingMode.None &&
-                inkCanvas1.EditingMode != InkCanvasEditingMode.Select)
-            {
-                inkCanvas1.EditingMode = InkCanvasEditingMode.None;
-                inkCanvas1.EditingModeInverted = InkCanvasEditingMode.None;
-                return;
-            }
-
-            // A different tool has taken ownership of the canvas. The lasso mode remains
-            // selected in settings, but its toolbar-active state and unfinished path must stop.
-            if (_isLassoEraserToolActive &&
-                (inkCanvas1.EditingMode != InkCanvasEditingMode.None || drawingShapeMode != 0))
-            {
-                _isLassoEraserToolActive = false;
-                CancelEraserLassoGesture();
-                SyncEraserModeChooserVisuals();
-            }
-
             ApplyPenCursor();
             if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink) forcePointEraser = !forcePointEraser;
-            ApplyInvertedStylusEraserMode();
 
             if (inkCanvas.EditingMode == InkCanvasEditingMode.Select)
             {
@@ -463,12 +441,6 @@ namespace Ink_Canvas
 
         private void Window_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.Escape && _isDrawingEraserLasso)
-            {
-                CancelEraserLassoGesture();
-                e.Handled = true;
-                return;
-            }
             if (e.Key == Key.Escape)
             {
                 KeyExit(null, null);
@@ -540,8 +512,7 @@ namespace Ink_Canvas
             }
             else
             {
-                // Keyboard/tablet-driver shortcut uses the persisted Normal/Lasso choice directly.
-                ActivateSelectedEraserTool();
+                BtnErase_Click(sender, e);
             }
         }
 
@@ -691,30 +662,6 @@ namespace Ink_Canvas
                             currentStroke.Key.DrawingAttributes = currentStroke.Value.Item1;
                         }
                     }
-                }
-            }
-            else if (item.CommitType == TimeMachineHistoryType.LassoErase)
-            {
-                var snapshots = item.IndexedStrokes ?? new List<IndexedStrokeSnapshot>();
-                if (!item.StrokeHasBeenCleared)
-                {
-                    foreach (IndexedStrokeSnapshot snapshot in snapshots.OrderBy(value => value.Index))
-                    {
-                        if (inkCanvas.Strokes.Contains(snapshot.Stroke)) continue;
-                        int index = Math.Max(0, Math.Min(snapshot.Index, inkCanvas.Strokes.Count));
-                        inkCanvas.Strokes.Insert(index, snapshot.Stroke);
-                    }
-                }
-                else
-                {
-                    var strokesToRemove = new StrokeCollection();
-                    foreach (IndexedStrokeSnapshot snapshot in snapshots.OrderBy(value => value.Index))
-                    {
-                        if (inkCanvas.Strokes.Contains(snapshot.Stroke))
-                            strokesToRemove.Add(snapshot.Stroke);
-                    }
-                    if (strokesToRemove.Count != 0)
-                        inkCanvas.Strokes.Remove(strokesToRemove);
                 }
             }
             else if (item.CommitType == TimeMachineHistoryType.Clear)
@@ -947,94 +894,24 @@ namespace Ink_Canvas
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             //new CountdownTimerWindow().ShowDialog();
-            //Check
-            new Thread(new ThreadStart(() =>
+            // Store-safe startup: do not contact the original project's update or notice server.
+            Version version = Assembly.GetExecutingAssembly().GetName().Version;
+            TextBlockVersion.Text = version.ToString();
+            try
             {
-                try
+                Directory.CreateDirectory(App.RootPath);
+                string versionsPath = Path.Combine(App.RootPath, "Versions.ini");
+                string lastVersion = File.Exists(versionsPath) ? File.ReadAllText(versionsPath) : string.Empty;
+                string[] recordedVersions = lastVersion.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (!recordedVersions.Contains(version.ToString()))
                 {
-                    string VersionInfo = "";
-                    if (File.Exists(System.AppDomain.CurrentDomain.SetupInformation.ApplicationBase + "VersionInfo.ini"))
-                    {
-                        VersionInfo = File.ReadAllText(System.AppDomain.CurrentDomain.SetupInformation.ApplicationBase + "VersionInfo.ini");
-                    }
-                    string Url = "http://ink.wxriw.cn:1957";
-                    if (VersionInfo != "")
-                    {
-                        Url += "/?verinfo=" + VersionInfo;// + "&pc=" + Environment.MachineName;
-                    }
-                    string response = GetWebClient(Url);
-                    if (response.Contains("Special Version"))
-                    {
-                        //isAutoUpdateEnabled = true;
-
-                        if (response.Contains("<notice>"))
-                        {
-                            string str = Strings.Mid(response, response.IndexOf("<notice>") + 9);
-                            if (str.Contains("<notice>"))
-                            {
-                                str = Strings.Left(str, str.IndexOf("<notice>")).Trim();
-                                if (str.Length > 0)
-                                {
-                                    Application.Current.Dispatcher.Invoke(() =>
-                                    {
-                                        GroupBoxMASEZVersion.Visibility = Visibility.Visible;
-                                        TextBlockMASEZNotice.Text = str;
-                                    });
-                                }
-                            }
-                        }
-                    }
-
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        Version version = Assembly.GetExecutingAssembly().GetName().Version;
-                        TextBlockVersion.Text = version.ToString();
-
-                        string lastVersion = "";
-                        if (response.Contains("Special Version") && !File.Exists(App.RootPath + "Versions.ini"))
-                        {
-                            LogHelper.WriteLogToFile("Welcome Window Show Dialog", LogHelper.LogType.Event);
-
-                            if (response.Contains("Special Version Alhua"))
-                            {
-                                WelcomeWindow.IsNewBuilding = true;
-                            }
-                            new WelcomeWindow().ShowDialog();
-                        }
-                        else
-                        {
-                            try
-                            {
-                                lastVersion = File.ReadAllText(App.RootPath + "Versions.ini");
-                            }
-                            catch { }
-                            if (response.Contains("Special Version") && !lastVersion.Contains("NewWelcomeConfigured"))
-                            {
-                                LogHelper.WriteLogToFile("Welcome Window Show Dialog (Second time)", LogHelper.LogType.Event);
-
-                                if (response.Contains("Special Version Alhua"))
-                                {
-                                    WelcomeWindow.IsNewBuilding = true;
-                                }
-                                new WelcomeWindow().ShowDialog();
-                            }
-                            try
-                            {
-                                lastVersion = File.ReadAllText(App.RootPath + "Versions.ini");
-                            }
-                            catch { }
-                            if (!lastVersion.Contains(version.ToString()))
-                            {
-                                //LogHelper.WriteLogToFile("Change Log Window Show Dialog", LogHelper.LogType.Event);
-                                //new ChangeLogWindow().ShowDialog();
-                                lastVersion += "\n" + version.ToString();
-                                File.WriteAllText(App.RootPath + "Versions.ini", lastVersion.Trim());
-                            }
-                        }
-                    });
+                    File.AppendAllText(versionsPath, version + Environment.NewLine);
                 }
-                catch { }
-            })).Start();
+            }
+            catch (Exception ex)
+            {
+                LogHelper.NewLog("Unable to update local version history: " + ex.Message);
+            }
 
             loadPenCanvas();
 
@@ -1053,7 +930,7 @@ namespace Ink_Canvas
             SystemEvents_UserPreferenceChanged(null, null);
 
             TextBlockVersion.Text = Assembly.GetExecutingAssembly().GetName().Version.ToString();
-            LogHelper.WriteLogToFile("Ink Canvas Loaded", LogHelper.LogType.Event);
+            LogHelper.WriteLogToFile("Screen Ink Master Loaded", LogHelper.LogType.Event);
 
             PreloadIALibrary();
 
@@ -1062,16 +939,15 @@ namespace Ink_Canvas
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            CancelEraserLassoGesture();
-            LogHelper.WriteLogToFile("Ink Canvas closing", LogHelper.LogType.Event);
+            LogHelper.WriteLogToFile("Screen Ink Master closing", LogHelper.LogType.Event);
             if (!CloseIsFromButton)
             {
                 e.Cancel = true;
-                if (MessageBox.Show("Are you sure you want to close Ink Canvas? Unsaved work will be lost.", "Ink Canvas", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK)
+                if (MessageBox.Show("Are you sure you want to close Screen Ink Master? Unsaved work will be lost.", "Screen Ink Master", MessageBoxButton.OKCancel, MessageBoxImage.Warning) == MessageBoxResult.OK)
                 {
-                    if (MessageBox.Show("Are you really sure you want to close Ink Canvas?", "Ink Canvas", MessageBoxButton.OKCancel, MessageBoxImage.Error) == MessageBoxResult.OK)
+                    if (MessageBox.Show("Are you really sure you want to close Screen Ink Master?", "Screen Ink Master", MessageBoxButton.OKCancel, MessageBoxImage.Error) == MessageBoxResult.OK)
                     {
-                        if (MessageBox.Show("Do you want to cancel closing Ink Canvas?", "Ink Canvas", MessageBoxButton.OKCancel, MessageBoxImage.Error) != MessageBoxResult.OK)
+                        if (MessageBox.Show("Do you want to cancel closing Screen Ink Master?", "Screen Ink Master", MessageBoxButton.OKCancel, MessageBoxImage.Error) != MessageBoxResult.OK)
                         {
                             e.Cancel = false;
                         }
@@ -1080,13 +956,13 @@ namespace Ink_Canvas
             }
             if (e.Cancel)
             {
-                LogHelper.WriteLogToFile("Ink Canvas closing cancelled", LogHelper.LogType.Event);
+                LogHelper.WriteLogToFile("Screen Ink Master closing cancelled", LogHelper.LogType.Event);
             }
         }
 
         private void Window_Closed(object sender, EventArgs e)
         {
-            LogHelper.WriteLogToFile("Ink Canvas closed", LogHelper.LogType.Event);
+            LogHelper.WriteLogToFile("Screen Ink Master closed", LogHelper.LogType.Event);
         }
 
         private static void PreloadIALibrary()
@@ -1546,7 +1422,6 @@ namespace Ink_Canvas
                 }
 
                 ComboBoxEraserType.SelectedIndex = Settings.Canvas.EraserType;
-                InitializeLassoEraserFromSettings();
 
                 if (Settings.PowerPointSettings.IsAutoSaveScreenShotInPowerPoint)
                 {
@@ -1655,7 +1530,27 @@ namespace Ink_Canvas
 
         private void BtnErase_Click(object sender, RoutedEventArgs e)
         {
-            ShowEraserChooser(sender as FrameworkElement ?? BtnErase);
+            forceEraser = true;
+            forcePointEraser = !forcePointEraser;
+            switch (Settings.Canvas.EraserType)
+            {
+                case 1:
+                    forcePointEraser = true;
+                    break;
+                case 2:
+                    forcePointEraser = false;
+                    break;
+            }
+            inkCanvas.EraserShape = forcePointEraser ? new EllipseStylusShape(50, 50) : new EllipseStylusShape(5, 5);
+            inkCanvas.EditingMode =
+                forcePointEraser ? InkCanvasEditingMode.EraseByPoint : InkCanvasEditingMode.EraseByStroke;
+            drawingShapeMode = 0;
+            GeometryDrawingEraser.Brush = forcePointEraser
+                ? new SolidColorBrush(Color.FromRgb(0x23, 0xA9, 0xF2))
+                : new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66));
+            ImageEraser.Visibility = Visibility.Collapsed;
+            inkCanvas_EditingModeChanged(inkCanvas, null);
+            CancelSingleFingerDragMode();
         }
 
         private void BtnClear_Click(object sender, RoutedEventArgs e)
@@ -1916,7 +1811,6 @@ namespace Ink_Canvas
 
         private void BtnHideInkCanvas_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (Main_Grid.Background == Brushes.Transparent)
             {
                 Main_Grid.Background = new SolidColorBrush(StringToColor("#01FFFFFF"));
@@ -2371,7 +2265,6 @@ namespace Ink_Canvas
         bool isInMultiTouchMode = false;
         private void BorderMultiTouchMode_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            DeactivateLassoEraserTool();
             if (isInMultiTouchMode)
             {
                 inkCanvas.StylusDown -= MainWindow_StylusDown;
@@ -2636,7 +2529,6 @@ namespace Ink_Canvas
 
         private void inkCanvas_PreviewTouchDown(object sender, TouchEventArgs e)
         {
-            if (TryHandleLassoTouchDown(e)) return;
             RegisterTouchContact(e.TouchDevice.Id);
             //When only 1 device, record center point
             if (dec.Count == 1)
@@ -2784,7 +2676,6 @@ namespace Ink_Canvas
 
         private void inkCanvas_PreviewTouchUp(object sender, TouchEventArgs e)
         {
-            if (TryHandleLassoTouchUp(e)) return;
             lastTouchActivityTime = DateTime.Now;
             //Switch back to previous state after gesture completes
             if (dec.Count > 1)
@@ -3053,7 +2944,7 @@ namespace Ink_Canvas
                     Application.Current.Dispatcher.BeginInvoke(() =>
                         {
                             string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                                                       @"\Ink Canvas Strokes\Auto Saved\Presentations\";
+                                                       @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
                             string folderPath = defaultFolderPath + presentation.Name + "_" + presentation.Slides.Count;
                             if (File.Exists(folderPath + "/Position") & !IsNotifyPreviousPageWindowShown) //Check if NotifyPreviousPage window already exists
                             {
@@ -3206,7 +3097,7 @@ namespace Ink_Canvas
                 //Check for existing ink and load
                 if (Settings.PowerPointSettings.IsAutoSaveStrokesInPowerPoint)
                 {
-                    string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Ink Canvas Strokes\Auto Saved\Presentations\";
+                    string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
                     if (Directory.Exists(defaultFolderPath + Wn.Presentation.Name + "_" + Wn.Presentation.Slides.Count))
                     {
                         LogHelper.WriteLogToFile("Found saved strokes", LogHelper.LogType.Trace);
@@ -3332,7 +3223,7 @@ namespace Ink_Canvas
             isEnteredSlideShowEndEvent = true;
             if (Settings.PowerPointSettings.IsAutoSaveStrokesInPowerPoint)
             {
-                string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Ink Canvas Strokes\Auto Saved\Presentations\";
+                string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
                 string folderPath = defaultFolderPath + Pres.Name + "_" + Pres.Slides.Count;
                 if (!Directory.Exists(folderPath))
                 {
@@ -3487,7 +3378,6 @@ namespace Ink_Canvas
 
         private void BtnPPTSlidesUp_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (currentMode == 1)
             {
                 GridBackgroundCover.Visibility = Visibility.Collapsed;
@@ -3515,7 +3405,6 @@ namespace Ink_Canvas
 
         private void BtnPPTSlidesDown_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (currentMode == 1)
             {
                 GridBackgroundCover.Visibility = Visibility.Collapsed;
@@ -3570,7 +3459,6 @@ namespace Ink_Canvas
 
         private void BtnPPTSlideShowEnd_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             Application.Current.Dispatcher.Invoke(() =>
             {
                 try
@@ -3919,13 +3807,6 @@ namespace Ink_Canvas
 
             try
             {
-                if (_isDrawingEraserLasso || IsToolbarLassoEraserReady)
-                {
-                    inkCanvas.Cursor = Cursors.Cross;
-                    inkCanvas.ForceCursor = true;
-                    return;
-                }
-
                 bool wantsPenCursor = Settings.Canvas.IsShowCursor &&
                     (inkCanvas.EditingMode == InkCanvasEditingMode.Ink || drawingShapeMode != 0);
 
@@ -4521,7 +4402,6 @@ namespace Ink_Canvas
         {
             if (!isLoaded) return;
             Settings.Canvas.EraserType = ComboBoxEraserType.SelectedIndex;
-            ApplyInvertedStylusEraserMode();
             SaveSettingsToFile();
         }
 
@@ -5178,7 +5058,7 @@ namespace Ink_Canvas
 
         private void HyperlinkSource_Click(object sender, RoutedEventArgs e)
         {
-            Process.Start("https://github.com/WXRIW/Ink-Canvas");
+            Process.Start("https://github.com/rishu856085/Screen-Ink-Master");
         }
 
         #endregion
@@ -5222,7 +5102,6 @@ namespace Ink_Canvas
 
         private void BtnUndo_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (inkCanvas.GetSelectedStrokes().Count != 0)
             {
                 GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
@@ -5233,7 +5112,6 @@ namespace Ink_Canvas
         }
         private void BtnRedo_Click(object sender, RoutedEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (inkCanvas.GetSelectedStrokes().Count != 0)
             {
                 GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
@@ -6228,15 +6106,6 @@ namespace Ink_Canvas
             get { return _drawingShapeMode; }
             set
             {
-                // Every tool transition starts with no active pointer gesture. Remove a
-                // transient preview only when the old mouse latch was actually stuck; during
-                // normal shape completion SelectShapeStrokes sets this property after MouseUp.
-                bool hadStalePointerLatch = isMouseDown;
-                ResetLegacyShapePointerState(removeTransientShapePreview: hadStalePointerLatch);
-
-                if (value != 0 && value != _drawingShapeMode)
-                    PrepareCanvasForShapeDrawing();
-
                 _drawingShapeMode = value;
                 if (inkCanvas != null) inkCanvas.DrawingShapeMode = value;
             }
@@ -7868,39 +7737,7 @@ namespace Ink_Canvas
         bool isMouseDown = false;
         private void inkCanvas_MouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (TryHandleLassoMouseDown(e))
-            {
-                isMouseDown = false;
-                return;
-            }
-
-            if (e == null || e.ChangedButton != MouseButton.Left)
-            {
-                isMouseDown = false;
-                return;
-            }
-
-            // PreviewStylusDown owns lasso pen input. Ignore its promoted MouseDown
-            // instead of accidentally arming shape drawing.
-            if (ShouldSuppressPromotedMouseForLasso(e))
-            {
-                isMouseDown = false;
-                e.Handled = true;
-                return;
-            }
-
-            // This latch is used only by the custom shape engine. Freehand ink, eraser
-            // and selection modes must never leave it armed.
-            if (drawingShapeMode == 0)
-            {
-                isMouseDown = false;
-                return;
-            }
-
-            isMouseDown = e.LeftButton == MouseButtonState.Pressed;
-            if (!isMouseDown) return;
-
-            EnsureShapeDrawingEditingMode();
+            isMouseDown = true;
             if (NeedUpdateIniP())
             {
                 iniP = e.GetPosition(inkCanvas);
@@ -7909,65 +7746,14 @@ namespace Ink_Canvas
 
         private void inkCanvas_MouseMove(object sender, MouseEventArgs e)
         {
-            if (TryHandleLassoMouseMove(e))
+            if (isMouseDown)
             {
-                isMouseDown = false;
-                return;
+                MouseTouchMove(e.GetPosition(inkCanvas));
             }
-
-            if (ShouldSuppressPromotedMouseForLasso(e))
-            {
-                isMouseDown = false;
-                e.Handled = true;
-                return;
-            }
-
-            if (drawingShapeMode == 0)
-            {
-                isMouseDown = false;
-                return;
-            }
-
-            if (!isMouseDown) return;
-
-            // Never draw a shape from pen hover or ordinary cursor movement. The old
-            // implementation trusted only isMouseDown; a swallowed StylusUp could leave
-            // that flag true forever. Requiring the real left-button/contact state makes
-            // the gesture self-healing even if an up/capture event is lost.
-            if (e.LeftButton != MouseButtonState.Pressed)
-            {
-                ResetLegacyShapePointerState(removeTransientShapePreview: true);
-                return;
-            }
-
-            EnsureShapeDrawingEditingMode();
-            MouseTouchMove(e.GetPosition(inkCanvas));
         }
 
         private void inkCanvas_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            if (e != null && TryHandleLassoMouseUp(e))
-            {
-                isMouseDown = false;
-                return;
-            }
-
-            if (e != null && ShouldSuppressPromotedMouseForLasso(e))
-            {
-                isMouseDown = false;
-                e.Handled = true;
-                return;
-            }
-
-            // Main_Grid_TouchUp intentionally calls this method with null. A non-null
-            // mouse/stylus MouseUp may finalize a shape only if this handler saw its Down.
-            bool hadActiveShapeGesture = e == null || isMouseDown;
-            isMouseDown = false;
-            if (drawingShapeMode != 0 && !hadActiveShapeGesture)
-            {
-                ResetLegacyShapePointerState(removeTransientShapePreview: true);
-                return;
-            }
             if (drawingShapeMode == 5 && lastTempStroke != null && lastTempStroke.StylusPoints != null && lastTempStroke.StylusPoints.Count > 0)
             {
                 Circle circle = new Circle(new Point(), 0, lastTempStroke);
@@ -8050,7 +7836,7 @@ namespace Ink_Canvas
                                 opFlag = false;
                                 break;
                             case OptionalOperation.Ask:
-                                opFlag = MessageBox.Show("Remove asymptotes?", "Ink Canvas", MessageBoxButton.YesNo) != MessageBoxResult.Yes;
+                                opFlag = MessageBox.Show("Remove asymptotes?", "Screen Ink Master", MessageBoxButton.YesNo) != MessageBoxResult.Yes;
                                 break;
                         };
                         if (!opFlag)
@@ -8132,7 +7918,6 @@ namespace Ink_Canvas
 
         private void SaveStrokes(bool isBackupMain = false)
         {
-            CancelEraserLassoGesture();
             if (isBackupMain)
             {
                 var timeMachineHistory = timeMachine.ExportTimeMachineHistory();
@@ -8368,13 +8153,6 @@ namespace Ink_Canvas
             try
             {
                 inkCanvas.Opacity = 1;
-
-                // Shape tools draw through MouseTouchMove; reject any stray freehand ink.
-                if (drawingShapeMode != 0)
-                {
-                    try { inkCanvas.Strokes.Remove(e.Stroke); } catch { }
-                    return;
-                }
 
                 // Premium pens paint themselves, so the stroke is swapped for an effect stroke
                 // and shape recognition / pressure simulation are skipped for it.
@@ -9104,51 +8882,6 @@ namespace Ink_Canvas
 
         #region Functions
 
-        /// <summary>
-        /// Returns IP for given domain name 
-        /// </summary>
-        /// <param name="domainName">Domain name</param>
-        /// <returns></returns>
-        public static string GetIp(string domainName)
-        {
-            domainName = domainName.Replace("http://", "").Replace("https://", "");
-            IPHostEntry hostEntry = Dns.GetHostEntry(domainName);
-            IPEndPoint ipEndPoint = new IPEndPoint(hostEntry.AddressList[0], 0);
-            return ipEndPoint.Address.ToString();
-        }
-
-        public static string GetWebClient(string url)
-        {
-            HttpWebRequest myrq = (HttpWebRequest)WebRequest.Create(url);
-
-            myrq.Proxy = null;
-            myrq.KeepAlive = false;
-            myrq.Timeout = 30 * 1000;
-            myrq.Method = "Get";
-            myrq.Accept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8";
-            myrq.UserAgent = "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/55.0.2883.87 UBrowser/6.2.4098.3 Safari/537.36";
-
-            HttpWebResponse myrp;
-            try
-            {
-                myrp = (HttpWebResponse)myrq.GetResponse();
-            }
-            catch (WebException ex)
-            {
-                myrp = (HttpWebResponse)ex.Response;
-            }
-
-            if (myrp?.StatusCode != HttpStatusCode.OK)
-            {
-                return "null";
-            }
-
-            using (StreamReader sr = new StreamReader(myrp.GetResponseStream()))
-            {
-                return sr.ReadToEnd();
-            }
-        }
-
         #region Auto-start
         /// <summary>
         /// Create auto-start shortcut
@@ -9351,7 +9084,7 @@ namespace Ink_Canvas
                 if (string.IsNullOrWhiteSpace(fileName))
                     fileName = DateTime.Now.ToString("HH-mm-ss");
                 var savePath =
-                    $@"{Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)}\Ink Canvas Screenshots\{DateTime.Now.Date:yyyyMMdd}\{fileName}.png";
+                    $@"{Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)}\Screen Ink Master Screenshots\{DateTime.Now.Date:yyyyMMdd}\{fileName}.png";
 
 
                 if (!Directory.Exists(Path.GetDirectoryName(savePath)))
@@ -9368,19 +9101,19 @@ namespace Ink_Canvas
             }
             else
             {
-                if (!Directory.Exists(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) + @"\Ink Canvas Screenshots"))
+                if (!Directory.Exists(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) + @"\Screen Ink Master Screenshots"))
                 {
                     Directory.CreateDirectory(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) +
-                                              @"\Ink Canvas Screenshots");
+                                              @"\Screen Ink Master Screenshots");
                 }
 
                 bitmap.Save(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) +
-                            @"\Ink Canvas Screenshots\" + DateTime.Now.ToString("u").Replace(':', '-') + ".png", ImageFormat.Png);
+                            @"\Screen Ink Master Screenshots\" + DateTime.Now.ToString("u").Replace(':', '-') + ".png", ImageFormat.Png);
 
                 if (!isHideNotification)
                 {
                     ShowNotification("Screenshot saved to " + Environment.GetFolderPath(Environment.SpecialFolder.MyPictures) +
-                                     @"\Ink Canvas Screenshots\" + DateTime.Now.ToString("u").Replace(':', '-') + ".png");
+                                     @"\Screen Ink Master Screenshots\" + DateTime.Now.ToString("u").Replace(':', '-') + ".png");
                 }
             }
         }
@@ -9471,7 +9204,6 @@ namespace Ink_Canvas
 
         private void HideSubPanels()
         {
-            CloseEraserChooser();
             BorderClearInDelete.Visibility = Visibility.Collapsed;
             BorderTools.Visibility = Visibility.Collapsed;
         }
@@ -9789,10 +9521,10 @@ namespace Ink_Canvas
             // BtnExit_Click skips the normal closing confirmation, so ask here.
             // A stray tap on the floating bar should not silently discard ink.
             string message = inkCanvas.Strokes.Count > 0
-                ? $"Exit Ink Canvas?\n\n{inkCanvas.Strokes.Count} unsaved stroke(s) will be lost."
-                : "Exit Ink Canvas?";
+                ? $"Exit Screen Ink Master?\n\n{inkCanvas.Strokes.Count} unsaved stroke(s) will be lost."
+                : "Exit Screen Ink Master?";
 
-            if (MessageBox.Show(message, "Ink Canvas", MessageBoxButton.OKCancel,
+            if (MessageBox.Show(message, "Screen Ink Master", MessageBoxButton.OKCancel,
                     MessageBoxImage.Warning) == MessageBoxResult.OK)
             {
                 BtnExit_Click(BtnExit, null);
@@ -9893,7 +9625,6 @@ namespace Ink_Canvas
 
         private void ImageBlackboard_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            CancelEraserLassoGesture();
             if (currentMode == 0)
             {
                 //Enter board mode
@@ -9959,9 +9690,7 @@ namespace Ink_Canvas
 
         private void ImageEraser_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            if (e.Handled) return;
-            e.Handled = true;
-            ShowEraserChooser(EraserContainer);
+            BtnErase_Click(BtnErase, e);
 
             ViewboxBtnColorBlackContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
             ViewboxBtnColorBlueContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
@@ -9969,6 +9698,8 @@ namespace Ink_Canvas
             ViewboxBtnColorRedContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
             ViewboxBtnColorYellowContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
             ViewboxBtnColorWhiteContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
+
+            HideSubPanels();
         }
 
         private void ImageCountdownTimer_MouseUp(object sender, MouseButtonEventArgs e)
@@ -10132,7 +9863,6 @@ namespace Ink_Canvas
             public int WasCurrentMode;
             public InkCanvasEditingMode WasEditingMode;
             public bool WasForceEraser;
-            public bool WasLassoEraserToolActive;
             public int WasInkColorIndex;
             public int WasDrawingShapeMode;
             public Visibility WasInkCanvasVisibility;
@@ -10147,7 +9877,6 @@ namespace Ink_Canvas
             WasInkCanvasHitTestVisible = inkCanvas.IsHitTestVisible,
             WasEditingMode = inkCanvas.EditingMode,
             WasForceEraser = forceEraser,
-            WasLassoEraserToolActive = _isLassoEraserToolActive,
             WasInkColorIndex = inkColor,
             WasDrawingShapeMode = drawingShapeMode,
         };
@@ -10194,14 +9923,10 @@ namespace Ink_Canvas
                 if (!snapshot.WasCursorMode)
                 {
                     inkColor = snapshot.WasInkColorIndex;
+                    forceEraser = snapshot.WasForceEraser;
                     drawingShapeMode = snapshot.WasDrawingShapeMode;
                     ReapplyActiveInkColor();
-                    forceEraser = snapshot.WasForceEraser;
-                    _isLassoEraserToolActive = snapshot.WasLassoEraserToolActive;
                     inkCanvas.EditingMode = snapshot.WasEditingMode;
-                    SyncEraserModeChooserVisuals();
-                    ApplyInvertedStylusEraserMode();
-                    ApplyPenCursor();
                 }
             }
             finally
@@ -10241,7 +9966,6 @@ namespace Ink_Canvas
         {
             if (isFloatingToolbarCollapsed) return;
 
-            CancelEraserLassoGesture();
             previousCanvasModeBeforeCollapse = CaptureCanvasMode();                   // R4.1
 
             SyncRestoreButtonPositionFromToolbar();                                   // R3.1
@@ -10491,24 +10215,24 @@ namespace Ink_Canvas
         {
             try
             {
-                if (!Directory.Exists(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Ink Canvas Strokes\User Saved"))
+                if (!Directory.Exists(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\User Saved"))
                 {
-                    Directory.CreateDirectory(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Ink Canvas Strokes\User Saved");
+                    Directory.CreateDirectory(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\User Saved");
                 }
 
                 FileStream fs = new FileStream(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                    @"\Ink Canvas Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk", FileMode.Create); //Ink Canvas STroKes
+                    @"\Screen Ink Master Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk", FileMode.Create); //Ink Canvas STroKes
                 inkCanvas.Strokes.Save(fs);
 
                 if (newNotice)
                 {
                     ShowNotification("Ink saved to " + Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                        @"\Ink Canvas Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk");
+                        @"\Screen Ink Master Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk");
                 }
                 else
                 {
                     AppendNotification("Ink saved to " + Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                        @"\Ink Canvas Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk");
+                        @"\Screen Ink Master Strokes\User Saved\" + DateTime.Now.ToString("u").Replace(':', '-') + ".icstk");
                 }
             }
             catch
@@ -10530,13 +10254,13 @@ namespace Ink_Canvas
             BorderTools.Visibility = Visibility.Collapsed;
 
             OpenFileDialog openFileDialog = new OpenFileDialog();
-            string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Ink Canvas Strokes\User Saved";
+            string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\User Saved";
             if (Directory.Exists(defaultFolderPath))
             {
                 openFileDialog.InitialDirectory = defaultFolderPath;
             }
             openFileDialog.Title = "Open Ink File";
-            openFileDialog.Filter = "Ink Canvas Strokes File (*.icstk)|*.icstk";
+            openFileDialog.Filter = "Screen Ink Master Strokes File (*.icstk)|*.icstk";
             if (openFileDialog.ShowDialog() == true)
             {
                 LogHelper.WriteLogToFile(string.Format("Strokes Insert: Name: {0}", openFileDialog.FileName), LogHelper.LogType.Event);

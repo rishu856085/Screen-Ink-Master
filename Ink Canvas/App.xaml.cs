@@ -1,7 +1,7 @@
-﻿using AutoUpdaterDotNET;
 using Ink_Canvas.Helpers;
 using iNKORE.UI.WPF.Modern.Controls;
 using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
@@ -17,7 +17,7 @@ namespace Ink_Canvas
         System.Threading.Mutex mutex;
 
         public static string[] StartArgs = null;
-        public static string RootPath = Environment.GetEnvironmentVariable("APPDATA") + "\\Ink Canvas\\";
+        public static string RootPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Screen Ink Master") + Path.DirectorySeparatorChar;
 
         public App()
         {
@@ -27,38 +27,31 @@ namespace Ink_Canvas
 
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
-            Ink_Canvas.MainWindow.ShowNewMessage("Sorry, an unexpected error occurred. Ink Canvas may be unstable.\nPlease save your ink and restart the application.", true);
+            Ink_Canvas.MainWindow.ShowNewMessage("Sorry, an unexpected error occurred. Screen Ink Master may be unstable.\nPlease save your ink and restart the application.", true);
             LogHelper.NewLog(e.Exception.ToString());
             e.Handled = true;
         }
 
         void App_Startup(object sender, StartupEventArgs e)
         {
-            if (!StoreHelper.IsStoreApp) RootPath = AppDomain.CurrentDomain.SetupInformation.ApplicationBase;
-
-            LogHelper.NewLog(string.Format("Ink Canvas Starting (Version: {0})", Assembly.GetExecutingAssembly().GetName().Version.ToString()));
+            LogHelper.NewLog(string.Format("Screen Ink Master Starting (Version: {0})", Assembly.GetExecutingAssembly().GetName().Version.ToString()));
 
             bool ret;
-            mutex = new System.Threading.Mutex(true, "Ink_Canvas", out ret);
+            mutex = new System.Threading.Mutex(true, "Screen_Ink_Master", out ret);
 
             if (!ret && !e.Args.Contains("-m")) //-m multiple
             {
                 LogHelper.NewLog("Detected existing instance");
                 MessageBox.Show("Another instance is already running");
-                LogHelper.NewLog("Ink Canvas automatically closed");
+                LogHelper.NewLog("Screen Ink Master automatically closed");
                 Environment.Exit(0);
             }
 
             StartArgs = e.Args;
 
-            if (!StoreHelper.IsStoreApp)
-            {
-                AutoUpdater.Start($"http://ink.wxriw.cn:1957/update");
-                AutoUpdater.ApplicationExitEvent += () =>
-                {
-                    Environment.Exit(0);
-                };
-            }
+            Directory.CreateDirectory(RootPath);
+            // Microsoft Store builds are updated by Microsoft Store.
+            // No third-party update or notice server is contacted at startup.
         }
 
         #region Stylus (pen) drag-to-scroll support

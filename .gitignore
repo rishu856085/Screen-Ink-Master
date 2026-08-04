@@ -347,3 +347,14 @@ ASALocalRun/
 
 # BeatPulse healthcheck temp database
 healthchecksdb
+# Screen Ink Master release safety
+*.msix
+*.msixbundle
+*.msixupload
+*.appxupload
+*.cer
+*.p12
+*.pfx
+Package.StoreAssociation.xml
+**/AppPackages/
+**/BundleArtifacts/

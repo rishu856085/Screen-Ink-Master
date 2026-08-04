@@ -1,4 +1,4 @@
-﻿<Window x:Class="Ink_Canvas.RandWindow"
+<Window x:Class="Ink_Canvas.RandWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -8,7 +8,7 @@
         ui:ThemeManager.RequestedTheme="Light" Topmost="True" Background="Transparent"
         mc:Ignorable="d" WindowStyle="None" AllowsTransparency="True" Loaded="Window_Loaded"
         WindowStartupLocation="CenterScreen"
-        Title="Random Picker by WXRIW (XY Wang)" Height="500" Width="900">
+        Title="Random Picker - Screen Ink Master" Height="500" Width="900">
     <Border Background="#F0F3F9" CornerRadius="10" BorderThickness="1" BorderBrush="#0066BF" Margin="0">
         <Grid>
             <Grid.ColumnDefinitions>

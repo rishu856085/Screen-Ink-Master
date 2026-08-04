@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<TargetFramework>net472</TargetFramework>
 		<LangVersion>8.0</LangVersion>
@@ -77,10 +77,7 @@
 		</Reference>
 	</ItemGroup>
 	<ItemGroup>
-		<PackageReference Include="Autoupdater.NET.Official">
-			<Version>1.8.1</Version>
-		</PackageReference>
-		<PackageReference Include="iNKORE.UI.WPF.Modern">
+<PackageReference Include="iNKORE.UI.WPF.Modern">
 			<Version>0.9.25.1</Version>
 		</PackageReference>
 		<PackageReference Include="Microsoft.CSharp" Version="4.7.0" />

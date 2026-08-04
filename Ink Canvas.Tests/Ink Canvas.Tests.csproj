@@ -18,14 +18,9 @@
     <!--
       Direct ProjectReference to main project avoided because it pulls in WPF, Office Interop,
       and WinMD dependencies that break test execution under dotnet test.
-      Instead, link small helper files directly. Lasso geometry only needs WindowsBase.
+      Instead, we link the pure model file directly — it has zero WPF dependencies.
     -->
     <Compile Include="..\Ink Canvas\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />
-    <Compile Include="..\Ink Canvas\Helpers\LassoEraserGeometry.cs" Link="LassoEraserGeometry.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="WindowsBase" />
   </ItemGroup>
 
 </Project>

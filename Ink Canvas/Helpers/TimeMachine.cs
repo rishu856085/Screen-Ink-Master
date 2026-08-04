@@ -1,23 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Ink;
 using System.Windows.Input;
 
 namespace Ink_Canvas.Helpers
 {
-    public sealed class IndexedStrokeSnapshot
-    {
-        public IndexedStrokeSnapshot(Stroke stroke, int index)
-        {
-            Stroke = stroke ?? throw new ArgumentNullException(nameof(stroke));
-            Index = index;
-        }
-
-        public Stroke Stroke { get; }
-        public int Index { get; }
-    }
-
     public class TimeMachine
     {
         private readonly List<TimeMachineHistory> _currentStrokeHistory = new List<TimeMachineHistory>();
@@ -32,19 +19,12 @@ namespace Ink_Canvas.Helpers
 
         public event OnRedoStateChange OnRedoStateChanged;
 
-        private void TruncateRedoHistory()
+        public void CommitStrokeUserInputHistory(StrokeCollection stroke)
         {
             if (_currentIndex + 1 < _currentStrokeHistory.Count)
             {
-                _currentStrokeHistory.RemoveRange(
-                    _currentIndex + 1,
-                    (_currentStrokeHistory.Count - 1) - _currentIndex);
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
             }
-        }
-
-        public void CommitStrokeUserInputHistory(StrokeCollection stroke)
-        {
-            TruncateRedoHistory();
             _currentStrokeHistory.Add(new TimeMachineHistory(stroke, TimeMachineHistoryType.UserInput, false));
             _currentIndex = _currentStrokeHistory.Count - 1;
             NotifyUndoRedoState();
@@ -52,7 +32,10 @@ namespace Ink_Canvas.Helpers
 
         public void CommitStrokeShapeHistory(StrokeCollection strokeToBeReplaced, StrokeCollection generatedStroke)
         {
-            TruncateRedoHistory();
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
             _currentStrokeHistory.Add(new TimeMachineHistory(generatedStroke,
                 TimeMachineHistoryType.ShapeRecognition,
                 false,
@@ -63,47 +46,35 @@ namespace Ink_Canvas.Helpers
 
         public void CommitStrokeManipulationHistory(Dictionary<Stroke, Tuple<StylusPointCollection, StylusPointCollection>> stylusPointDictionary)
         {
-            TruncateRedoHistory();
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
             _currentStrokeHistory.Add(
                 new TimeMachineHistory(stylusPointDictionary,
                     TimeMachineHistoryType.Manipulation));
             _currentIndex = _currentStrokeHistory.Count - 1;
             NotifyUndoRedoState();
         }
-
         public void CommitStrokeDrawingAttributesHistory(Dictionary<Stroke, Tuple<DrawingAttributes, DrawingAttributes>> drawingAttributes)
         {
-            TruncateRedoHistory();
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
             _currentStrokeHistory.Add(
                 new TimeMachineHistory(drawingAttributes,
                     TimeMachineHistoryType.DrawingAttributes));
             _currentIndex = _currentStrokeHistory.Count - 1;
             NotifyUndoRedoState();
         }
-
         public void CommitStrokeEraseHistory(StrokeCollection stroke, StrokeCollection sourceStroke = null)
         {
-            TruncateRedoHistory();
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
             _currentStrokeHistory.Add(new TimeMachineHistory(stroke, TimeMachineHistoryType.Clear, true, sourceStroke));
-            _currentIndex = _currentStrokeHistory.Count - 1;
-            NotifyUndoRedoState();
-        }
-
-        public void CommitStrokeLassoEraseHistory(IEnumerable<IndexedStrokeSnapshot> strokes)
-        {
-            if (strokes == null) return;
-
-            List<IndexedStrokeSnapshot> snapshots = strokes
-                .Where(item => item != null && item.Stroke != null)
-                .OrderBy(item => item.Index)
-                .ToList();
-            if (snapshots.Count == 0) return;
-
-            TruncateRedoHistory();
-            _currentStrokeHistory.Add(new TimeMachineHistory(
-                snapshots,
-                TimeMachineHistoryType.LassoErase,
-                true));
             _currentIndex = _currentStrokeHistory.Count - 1;
             NotifyUndoRedoState();
         }
@@ -165,19 +136,21 @@ namespace Ink_Canvas.Helpers
 
         public TimeMachineHistory[] ExportTimeMachineHistory()
         {
-            TruncateRedoHistory();
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
             return _currentStrokeHistory.ToArray();
         }
 
         public bool ImportTimeMachineHistory(TimeMachineHistory[] sourceHistory)
         {
             _currentStrokeHistory.Clear();
-            if (sourceHistory != null) _currentStrokeHistory.AddRange(sourceHistory);
+            _currentStrokeHistory.AddRange(sourceHistory);
             _currentIndex = _currentStrokeHistory.Count - 1;
             NotifyUndoRedoState();
             return true;
         }
-
         private void NotifyUndoRedoState()
         {
             OnUndoStateChanged?.Invoke(_currentIndex > -1);
@@ -191,11 +164,9 @@ namespace Ink_Canvas.Helpers
         public bool StrokeHasBeenCleared = false;
         public StrokeCollection CurrentStroke;
         public StrokeCollection ReplacedStroke;
-        public List<IndexedStrokeSnapshot> IndexedStrokes;
         //Note: Tuple Value1 is initial value; Value2 is changed value
         public Dictionary<Stroke, Tuple<StylusPointCollection, StylusPointCollection>> StylusPointDictionary;
         public Dictionary<Stroke, Tuple<DrawingAttributes, DrawingAttributes>> DrawingAttributes;
-
         public TimeMachineHistory(StrokeCollection currentStroke, TimeMachineHistoryType commitType, bool strokeHasBeenCleared)
         {
             CommitType = commitType;
@@ -203,7 +174,6 @@ namespace Ink_Canvas.Helpers
             StrokeHasBeenCleared = strokeHasBeenCleared;
             ReplacedStroke = null;
         }
-
         public TimeMachineHistory(StrokeCollection currentStroke, TimeMachineHistoryType commitType, bool strokeHasBeenCleared, StrokeCollection replacedStroke)
         {
             CommitType = commitType;
@@ -211,24 +181,15 @@ namespace Ink_Canvas.Helpers
             StrokeHasBeenCleared = strokeHasBeenCleared;
             ReplacedStroke = replacedStroke;
         }
-
         public TimeMachineHistory(Dictionary<Stroke, Tuple<StylusPointCollection, StylusPointCollection>> stylusPointDictionary, TimeMachineHistoryType commitType)
         {
             CommitType = commitType;
             StylusPointDictionary = stylusPointDictionary;
         }
-
         public TimeMachineHistory(Dictionary<Stroke, Tuple<DrawingAttributes, DrawingAttributes>> drawingAttributes, TimeMachineHistoryType commitType)
         {
             CommitType = commitType;
             DrawingAttributes = drawingAttributes;
-        }
-
-        public TimeMachineHistory(List<IndexedStrokeSnapshot> indexedStrokes, TimeMachineHistoryType commitType, bool strokeHasBeenCleared)
-        {
-            CommitType = commitType;
-            IndexedStrokes = indexedStrokes;
-            StrokeHasBeenCleared = strokeHasBeenCleared;
         }
     }
 
@@ -238,7 +199,6 @@ namespace Ink_Canvas.Helpers
         ShapeRecognition,
         Clear,
         Manipulation,
-        DrawingAttributes,
-        LassoErase
+        DrawingAttributes
     }
 }

@@ -1,4 +1,4 @@
-﻿<Window x:Class="Ink_Canvas.NamesInputWindow"
+<Window x:Class="Ink_Canvas.NamesInputWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -7,7 +7,7 @@
         mc:Ignorable="d" FontFamily="Microsoft YaHei UI" ui:WindowHelper.UseModernWindowStyle="True"
         ui:ThemeManager.RequestedTheme="Light" WindowStartupLocation="CenterScreen"
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" Topmost="True"
-        Title="Ink Canvas - Name List Import" Height="500" Width="400"
+        Title="Screen Ink Master - Name List Import" Height="500" Width="400"
         Loaded="Window_Loaded" Closing="Window_Closing">
     <Grid>
         <Label Content="Enter names below, one per line (you can paste from a spreadsheet column)" Margin="10"/>

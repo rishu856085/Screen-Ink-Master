@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -7,13 +7,13 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="63265WXRIW.InkCanvasforARM"
-    Publisher="CN=FD2EEB64-9B3F-4B12-B833-80497D4F956C"
-    Version="4.0.0.0" />
+    Name="ScreenInkMaster.ARM.Experimental"
+    Publisher="CN=Shankar Lal Yadav"
+    Version="1.0.0.0" />
 
   <Properties>
-    <DisplayName>Ink Canvas for ARM</DisplayName>
-    <PublisherDisplayName>WXRIW</PublisherDisplayName>
+    <DisplayName>Screen Ink Master for ARM (Experimental)</DisplayName>
+    <PublisherDisplayName>Shankar Lal Yadav</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
   </Properties>
 
@@ -31,8 +31,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="$targetentrypoint$">
       <uap:VisualElements
-        DisplayName="Ink Canvas for ARM"
-        Description="Ink Canvas 画板，极致画板体验！"
+        DisplayName="Screen Ink Master for ARM (Experimental)"
+        Description="Experimental ARM package; not intended for the first Store release."
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\Square44x44Logo.png">
@@ -43,7 +43,6 @@
   </Applications>
 
   <Capabilities>
-    <Capability Name="internetClient" />
     <rescap:Capability Name="runFullTrust" />
   </Capabilities>
 </Package>
