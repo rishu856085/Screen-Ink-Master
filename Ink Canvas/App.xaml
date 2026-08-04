@@ -1,0 +1,44 @@
+﻿<Application x:Class="Ink_Canvas.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Ink_Canvas"
+             StartupUri="MainWindow.xaml"
+             xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern">
+    <Application.Resources>
+        <ResourceDictionary>
+            <Style TargetType="ui:ScrollViewerEx">
+
+                <EventSetter Event="PreviewMouseWheel" Handler="ScrollViewer_PreviewMouseWheel"/>
+
+                <!-- Allow pen / stylus drag-to-scroll inside scrollable panels (e.g. Settings) -->
+                <EventSetter Event="PreviewStylusDown" Handler="ScrollViewer_PreviewStylusDown"/>
+                <EventSetter Event="PreviewStylusMove" Handler="ScrollViewer_PreviewStylusMove"/>
+                <EventSetter Event="PreviewStylusUp" Handler="ScrollViewer_PreviewStylusUp"/>
+                <EventSetter Event="PreviewStylusSystemGesture" Handler="ScrollViewer_PreviewStylusSystemGesture"/>
+
+            </Style>
+
+            <Style TargetType="ui:FontIcon">
+                <Setter Property="FontSize" Value="20"/>
+            </Style>
+            <Style TargetType="ui:SymbolIcon">
+                <Setter Property="FontSize" Value="20"/>
+            </Style>
+
+
+            <ResourceDictionary.MergedDictionaries>
+                
+                <ui:ThemeResources RequestedTheme="Light"/>
+                
+                
+                <ui:XamlControlsResources/>
+                
+                <ResourceDictionary Source="Resources/SeewoImageDictionary.xaml"/>
+                <ResourceDictionary Source="Resources/DrawShapeImageDictionary.xaml"/>
+                <ResourceDictionary Source="Resources/IconImageDictionary.xaml"/>
+                <ResourceDictionary Source="Resources/Styles/Light.xaml"/>
+                
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
