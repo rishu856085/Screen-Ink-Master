@@ -1,40 +1,178 @@
 # Building Screen Ink Master
 
+## Supported first-release configuration
+
+Screen Ink Master is a Windows WPF desktop application targeting .NET Framework
+4.7.2.
+
+The first Microsoft Store release must use:
+
+- Solution: `ScreenInkMaster.sln`
+- Desktop project: `ScreenInkMaster/ScreenInkMaster.csproj`
+- Packaging project: `ScreenInkMaster.Package`
+- Configuration: `Release`
+- Platform: `x86`
+- Executable: `ScreenInkMaster.exe`
+
+Do not switch the first release to x64 or ARM64. The bundled
+`ScreenInkMaster/IAWinFX.dll` dependency is currently 32-bit-required. An x86
+application runs on normal x64 Windows through Windows compatibility.
+
 ## Required software
 
-- Windows 10 or Windows 11, 64-bit
-- Visual Studio 2022 Community or later (version 17.x)
-- .NET desktop development workload
-- MSIX Packaging Tools component
-- Windows 11 SDK 10.0.22621 or a compatible newer SDK
-- .NET Framework 4.7.2 Developer Pack
+Use Windows 10 or Windows 11, 64-bit, with Visual Studio 2022 version 17.x.
 
-## Restore and build the desktop app
+Install these Visual Studio components:
 
-1. Clone this repository.
-2. Open `ScreenInkMaster.sln` in Visual Studio 2022.
-3. Allow Visual Studio/NuGet to restore package references.
-4. Select `Release` and `x86`.
-5. Build the solution.
-6. Run the `ScreenInkMaster` project to test the desktop application. The executable is `ScreenInkMaster.exe`; the user-facing product name remains `Screen Ink Master`.
+- `.NET desktop development`
+  (`Microsoft.VisualStudio.Workload.ManagedDesktop`)
+- MSBuild (`Microsoft.Component.MSBuild`)
+- NuGet package manager (`Microsoft.VisualStudio.Component.NuGet`)
+- MSIX Packaging Tools
+  (`Microsoft.VisualStudio.ComponentGroup.MSIX.Packaging`)
+- Windows 11 SDK 10.0.22621.0 or a compatible newer SDK
+  (`Microsoft.VisualStudio.Component.Windows11SDK.22621`)
+- .NET Framework 4.7.2 targeting pack
+  (`Microsoft.Net.Component.4.7.2.TargetingPack`)
+- .NET Framework 4.7.2 SDK/development tools
+  (`Microsoft.Net.Component.4.7.2.SDK` and
+  `Microsoft.Net.ComponentGroup.DevelopmentPrerequisites`)
 
-## Build the MSIX package
+See `StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md` for the installation
+verification procedure.
 
-1. Reserve `Screen Ink Master` in Microsoft Partner Center.
-2. Right-click `ScreenInkMaster.Package`.
-3. Choose **Publish > Associate App with the Store**.
-4. Select the reserved Screen Ink Master product.
-5. Confirm that Visual Studio replaced the local placeholder package identity with the Partner Center identity.
-6. Choose **Publish > Create App Packages**.
-7. Select Microsoft Store distribution, `Release`, and `x86`.
-8. Generate the `.msixupload` file.
+## Prepare the source tree
 
-Do not use the ARM packaging project for the first release. Do not restore the removed WXRIW certificate, package identity, Store association, updater, or notice server.
+From the repository root:
 
-## Validation
+```powershell
+git fetch origin
+git checkout main
+git pull --ff-only origin main
+python .\tools\verify_store_readiness.py
+git status --short
+```
 
-- Run the unit tests.
-- Test installation, launch, file save/open, screenshots, drawing, laser pointer, effect pens, undo/redo, and uninstall.
-- Test with no internet connection.
-- Test with and without Microsoft Office installed.
-- Run Windows App Certification Kit before submission.
+Before a release build, the repository must contain no tracked generated
+outputs, certificates, Store association XML, or package upload artifacts.
+
+## Restore, test, and build the x86 desktop application
+
+Run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_TEST_X86.ps1
+```
+
+The script:
+
+1. locates Visual Studio 2022 MSBuild,
+2. restores `ScreenInkMaster.sln`,
+3. runs `ScreenInkMaster.Tests`,
+4. rebuilds `ScreenInkMaster/ScreenInkMaster.csproj` in `Release|x86`, and
+5. verifies that `ScreenInkMaster.exe` was produced.
+
+Expected executable:
+
+```text
+ScreenInkMaster\bin\x86\Release\ScreenInkMaster.exe
+```
+
+Build and test logs are written under:
+
+```text
+StoreSubmission\BuildOutput\Logs\
+```
+
+`StoreSubmission/BuildOutput` is local evidence and must not be committed.
+
+## Visual Studio GUI equivalent
+
+Open `ScreenInkMaster.sln` in Visual Studio 2022.
+
+Select:
+
+- Configuration: `Release`
+- Platform: `x86`
+- Startup project: `ScreenInkMaster`
+
+Restore NuGet packages, build the desktop project, and confirm the executable is
+created at the expected path. Do not create or select a Release x64 or ARM64
+configuration for the first Store release.
+
+## Manual desktop validation
+
+A successful build is not a successful runtime test.
+
+Launch the locally built x86 executable and separately record results for:
+
+- startup and clean exit
+- normal pen drawing
+- premium pen cursors
+- rainbow, neon, and glow effects
+- laser pointer
+- undo and redo
+- erase and clear
+- shape recognition and managed fallback
+- floating-toolbar collapse and restore
+- stylus drag-to-scroll
+- settings persistence
+- save, open, screenshot, and export
+- offline startup
+- optional PowerPoint integration
+
+Do not claim these checks passed until they were actually performed.
+
+## Before Store packaging
+
+Store packaging is blocked until all of the following are true:
+
+- local Release x86 build and tests pass
+- manual runtime smoke tests are recorded
+- redistribution evidence for bundled DLLs, fonts, icons, and images is
+  completed
+- `Screen Ink Master` is reserved by the publisher in Partner Center
+- `ScreenInkMaster.Package` is associated with that reserved product
+- Partner Center replaces the manifest placeholders
+- `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally
+
+`Package.StoreAssociation.xml` is local Store-association metadata. Do not commit it. Never commit a private certificate or certificate password.
+
+Package Identity Name and Publisher CN must come directly from Partner Center.
+Do not invent or copy values from the upstream Ink Canvas application.
+
+## Build the Store upload package
+
+Only after the prerequisites above are complete, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_STORE_PACKAGE.ps1
+```
+
+Expected output is a genuine `.msixupload` or `.appxupload` under
+`StoreSubmission/BuildOutput`.
+
+Run Windows App Certification Kit and review its complete report before
+submission. A script containing WACK commands is not proof that WACK passed.
+
+## Output hygiene
+
+Never commit:
+
+- `bin/`
+- `obj/`
+- `.vs/`
+- `AppPackages/`
+- `BundleArtifacts/`
+- `StoreSubmission/BuildOutput/`
+- `Package.StoreAssociation.xml`
+- `.pfx`, `.p12`, `.cer`, or `.snk`
+- `.msix`, `.msixbundle`, `.msixupload`, or `.appxupload`
+
+## Honest completion boundary
+
+A successful GitHub Actions x86 build proves only the configured automated
+static checks, unit tests, and desktop compilation for that commit.
+
+It does not prove local application launch, feature behavior, Store
+association, package generation, WACK, submission, certification, or approval.

@@ -1,65 +1,175 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import re, struct, sys, xml.etree.ElementTree as ET
+import re
+import struct
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).resolve().parents[1]
 errors = []
 warnings = []
 
+
 def require(path):
-    p = root / path
-    if not p.exists():
+    candidate = root / path
+    if not candidate.exists():
         errors.append(f"Missing: {path}")
-    return p
+    return candidate
+
+
+def git_list_paths(*arguments):
+    """Return repository-relative paths reported by git.
+
+    A ZIP/source snapshot without .git is supported through a filtered fallback.
+    """
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(root), *arguments, "-z"],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        return [
+            Path(value.decode("utf-8", errors="surrogateescape"))
+            for value in completed.stdout.split(b"\0")
+            if value
+        ]
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        warnings.append(
+            "Git tracked-file inventory was unavailable; using a filtered "
+            f"filesystem fallback: {exc}"
+        )
+        excluded = {
+            ".git",
+            ".vs",
+            "bin",
+            "obj",
+            "apppackages",
+            "bundleartifacts",
+            "buildoutput",
+        }
+        return [
+            path.relative_to(root)
+            for path in root.rglob("*")
+            if path.is_file()
+            and not any(part.casefold() in excluded for part in path.parts)
+        ]
+
 
 required = [
-    'LICENSE', 'README.md', 'PRIVACY.md', 'SOURCE-CODE.md',
-    'THIRD-PARTY-NOTICES.md', 'BUILDING.md', 'ScreenInkMaster.sln',
-    'ScreenInkMaster/ScreenInkMaster.csproj',
-    'ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj',
-    'ScreenInkMaster.Package/Package.appxmanifest',
-    'ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj',
-    'StoreSubmission/STORE_LISTING_FINAL.md',
-    'StoreSubmission/CERTIFICATION_NOTES.txt',
-    'StoreSubmission/BUILD_TEST_X86.ps1',
-    'StoreSubmission/BUILD_STORE_PACKAGE.ps1',
-    'StoreSubmission/NAMING_MAP.md',
+    "LICENSE",
+    "README.md",
+    "PRIVACY.md",
+    "SOURCE-CODE.md",
+    "THIRD-PARTY-NOTICES.md",
+    "BUILDING.md",
+    "GITHUB_UPLOAD_INSTRUCTIONS.txt",
+    "PARTNER_CENTER_VALUES.md",
+    "STORE_SUBMISSION_CHECKLIST.md",
+    "ScreenInkMaster.sln",
+    "ScreenInkMaster/ScreenInkMaster.csproj",
+    "ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj",
+    "ScreenInkMaster.Package/Package.appxmanifest",
+    "ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj",
+    "StoreSubmission/STORE_LISTING_FINAL.md",
+    "StoreSubmission/CERTIFICATION_NOTES.txt",
+    "StoreSubmission/BUILD_TEST_X86.ps1",
+    "StoreSubmission/BUILD_STORE_PACKAGE.ps1",
+    "StoreSubmission/GIT_UPLOAD_FINAL_CHANGES.txt",
+    "StoreSubmission/NEXT_STEPS_FOR_USER.md",
+    "StoreSubmission/NAMING_MAP.md",
+    "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md",
+    "StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md",
 ]
+
 for item in required:
     require(item)
 
-for stale in ['Ink Canvas.sln', 'Ink Canvas', 'Ink Canvas Packaging', 'Ink Canvas.Tests', 'Ink Canvas for ARM Packaging']:
+for stale in [
+    "Ink Canvas.sln",
+    "Ink Canvas",
+    "Ink Canvas Packaging",
+    "Ink Canvas.Tests",
+    "Ink Canvas for ARM Packaging",
+    "Unsupported ARM packaging",
+]:
     if (root / stale).exists():
         errors.append(f"Stale upstream project path remains: {stale}")
 
-for p in root.rglob('*'):
-    if p.is_dir() and p.name.lower() in {'bin', 'obj', 'apppackages', '.vs'}:
-        errors.append(f"Generated directory must not be committed: {p.relative_to(root)}")
-    if p.is_file() and p.suffix.lower() in {'.pfx', '.p12', '.snk', '.cer'}:
-        errors.append(f"Private signing/key file must not be committed: {p.relative_to(root)}")
+tracked_paths = git_list_paths("ls-files")
+tracked_files = [
+    root / relative
+    for relative in tracked_paths
+    if (root / relative).is_file()
+]
+
+generated_directory_names = {
+    "bin",
+    "obj",
+    "apppackages",
+    "bundleartifacts",
+    "buildoutput",
+    ".vs",
+}
+
+for relative in tracked_paths:
+    folded_parts = {part.casefold() for part in relative.parts}
+    if folded_parts & generated_directory_names:
+        errors.append(
+            f"Generated path must not be committed: {relative.as_posix()}"
+        )
+    if relative.suffix.casefold() in {".pfx", ".p12", ".snk", ".cer"}:
+        errors.append(
+            "Signing/certificate file must not be committed: "
+            f"{relative.as_posix()}"
+        )
+    if relative.name.casefold() == "package.storeassociation.xml":
+        errors.append(
+            "Package.StoreAssociation.xml must remain local and uncommitted: "
+            f"{relative.as_posix()}"
+        )
+    if relative.suffix.casefold() in {
+        ".msix",
+        ".msixbundle",
+        ".msixupload",
+        ".appxupload",
+    }:
+        errors.append(
+            f"Generated Store package must not be committed: {relative.as_posix()}"
+        )
 
 for xml_file in [
-    root / 'ScreenInkMaster.Package/Package.appxmanifest',
-    root / 'ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj',
-    root / 'ScreenInkMaster/ScreenInkMaster.csproj',
-    root / 'ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj',
+    root / "ScreenInkMaster.Package/Package.appxmanifest",
+    root / "ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj",
+    root / "ScreenInkMaster/ScreenInkMaster.csproj",
+    root / "ScreenInkMaster.Tests/ScreenInkMaster.Tests.csproj",
 ]:
     try:
         ET.parse(xml_file)
     except Exception as exc:
         errors.append(f"Invalid XML {xml_file.relative_to(root)}: {exc}")
 
-for xaml in (root / 'ScreenInkMaster').rglob('*.xaml'):
+for xaml in tracked_files:
     try:
-        ET.parse(xaml)
-    except Exception as exc:
-        errors.append(f"Invalid XAML XML {xaml.relative_to(root)}: {exc}")
+        relative = xaml.relative_to(root)
+    except ValueError:
+        continue
+    if (
+        xaml.suffix.casefold() == ".xaml"
+        and relative.parts
+        and relative.parts[0].casefold() == "screeninkmaster"
+    ):
+        try:
+            ET.parse(xaml)
+        except Exception as exc:
+            errors.append(f"Invalid XAML XML {relative}: {exc}")
 
 forbidden_exact = [
-    '63265WXRIW.9875F4656CA2',
-    'FD2EEB64-9B3F-4B12-B833-80497D4F956C',
-    'ink.wxriw.cn:1957',
-    '9NXJFDD97XJ3',
+    "63265WXRIW.9875F4656CA2",
+    "FD2EEB64-9B3F-4B12-B833-80497D4F956C",
+    "ink.wxriw.cn:1957",
+    "9NXJFDD97XJ3",
 ]
 
 forbidden_url_patterns = [
@@ -69,18 +179,39 @@ forbidden_url_patterns = [
             r'tencent\.(?:com|cn)|masez)[^\s"\'<>]*',
             re.IGNORECASE,
         ),
-        'old WXRIW/QQ/Tencent/MASEZ URL',
+        "old WXRIW/QQ/Tencent/MASEZ URL",
     ),
 ]
 
 scan_ext = {
-    '.cs', '.xaml', '.xml', '.config', '.manifest', '.csproj', '.wapproj',
-    '.sln', '.ps1', '.yml', '.yaml', '.md', '.txt', '.json', '.props',
-    '.targets', '.resx', '.settings',
+    ".cs",
+    ".xaml",
+    ".xml",
+    ".config",
+    ".manifest",
+    ".csproj",
+    ".wapproj",
+    ".sln",
+    ".ps1",
+    ".yml",
+    ".yaml",
+    ".md",
+    ".txt",
+    ".json",
+    ".props",
+    ".targets",
+    ".resx",
+    ".settings",
 }
 
 runtime_ext = {
-    '.cs', '.xaml', '.xml', '.config', '.manifest', '.resx', '.settings',
+    ".cs",
+    ".xaml",
+    ".xml",
+    ".config",
+    ".manifest",
+    ".resx",
+    ".settings",
 }
 
 url_pattern = re.compile(r'https?://[^\s"\'<>]+', re.IGNORECASE)
@@ -88,140 +219,346 @@ url_pattern = re.compile(r'https?://[^\s"\'<>]+', re.IGNORECASE)
 standard_namespace_prefixes = tuple(
     value.casefold()
     for value in (
-        'http://schemas.microsoft.com/',
-        'https://schemas.microsoft.com/',
-        'http://www.w3.org/',
-        'https://www.w3.org/',
-        'http://schemas.openxmlformats.org/',
-        'https://schemas.openxmlformats.org/',
+        "http://schemas.microsoft.com/",
+        "https://schemas.microsoft.com/",
+        "http://www.w3.org/",
+        "https://www.w3.org/",
+        "http://schemas.openxmlformats.org/",
+        "https://schemas.openxmlformats.org/",
+        "http://schemas.inkore.net/",
+        "https://schemas.inkore.net/",
     )
 )
 
 approved_runtime_url_prefixes = tuple(
     value.casefold()
     for value in (
-        'https://github.com/rishu856085/Screen-Ink-Master',
-        'https://github.com/InkCanvas/Ink-Canvas',
+        "https://github.com/rishu856085/Screen-Ink-Master",
+        "https://github.com/InkCanvas/Ink-Canvas",
+        "https://docs.microsoft.com/",
     )
 )
 
-for p in root.rglob('*'):
-    if p.is_file() and p.suffix.lower() in scan_ext:
-        text = p.read_text(encoding='utf-8-sig', errors='ignore')
-        lowered = text.casefold()
+for path in tracked_files:
+    if path.suffix.casefold() not in scan_ext:
+        continue
 
-        for token in forbidden_exact:
-            if token.casefold() in lowered:
-                errors.append(f"Forbidden upstream identity/server token {token!r} in {p.relative_to(root)}")
+    text = path.read_text(encoding="utf-8-sig", errors="ignore")
+    lowered = text.casefold()
+    relative = path.relative_to(root)
 
-        for pattern, label in forbidden_url_patterns:
-            for match in pattern.finditer(text):
-                errors.append(
-                    f"Forbidden {label} {match.group(0)!r} in {p.relative_to(root)}"
-                )
+    for token in forbidden_exact:
+        if token.casefold() in lowered:
+            errors.append(
+                f"Forbidden upstream identity/server token {token!r} in {relative}"
+            )
 
-        if p.suffix.lower() in runtime_ext:
-            for match in url_pattern.finditer(text):
-                url = match.group(0).rstrip(').,;')
-                folded = url.casefold()
-                if folded.startswith(standard_namespace_prefixes):
-                    continue
-                if folded.startswith(approved_runtime_url_prefixes):
-                    continue
-                warnings.append(
-                    f"Review unapproved runtime URL {url!r} in {p.relative_to(root)}"
-                )
+    for pattern, label in forbidden_url_patterns:
+        for match in pattern.finditer(text):
+            errors.append(
+                f"Forbidden {label} {match.group(0)!r} in {relative}"
+            )
 
-app_project = (root / 'ScreenInkMaster/ScreenInkMaster.csproj').read_text(encoding='utf-8-sig')
+    if path.suffix.casefold() in runtime_ext:
+        for match in url_pattern.finditer(text):
+            url = match.group(0).rstrip(").,;")
+            folded = url.casefold()
+            if folded.startswith(standard_namespace_prefixes):
+                continue
+            if folded.startswith(approved_runtime_url_prefixes):
+                continue
+            warnings.append(
+                f"Review unapproved runtime URL {url!r} in {relative}"
+            )
+
+operational_documents = [
+    root / "BUILDING.md",
+    root / "GITHUB_UPLOAD_INSTRUCTIONS.txt",
+    root / "PARTNER_CENTER_VALUES.md",
+    root / "StoreSubmission/GIT_UPLOAD_FINAL_CHANGES.txt",
+    root / "StoreSubmission/NEXT_STEPS_FOR_USER.md",
+    root / "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md",
+    root / "StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md",
+]
+
+stale_operational_patterns = [
+    (
+        re.compile(r"Open\s+`Ink Canvas\.sln`", re.IGNORECASE),
+        "stale Ink Canvas solution instruction",
+    ),
+    (
+        re.compile(r"Right-click\s+`Ink Canvas Packaging`", re.IGNORECASE),
+        "stale Ink Canvas packaging-project instruction",
+    ),
+    (
+        re.compile(
+            r"Select\s+`Release`\s+and\s+`x64`",
+            re.IGNORECASE,
+        ),
+        "stale Release x64 instruction",
+    ),
+    (
+        re.compile(
+            r"Select Microsoft Store distribution,\s*`Release`,\s*and\s*`x64`",
+            re.IGNORECASE,
+        ),
+        "stale Store x64 instruction",
+    ),
+    (
+        re.compile(r"Run\s+the\s+`Ink Canvas`\s+project", re.IGNORECASE),
+        "stale Ink Canvas launch instruction",
+    ),
+    (
+        re.compile(r"Unsupported ARM packaging", re.IGNORECASE),
+        "stale unsupported ARM packaging path",
+    ),
+    (
+        re.compile(
+            r"current online repository was incomplete",
+            re.IGNORECASE,
+        ),
+        "obsolete incomplete-repository instruction",
+    ),
+    (
+        re.compile(
+            r"Replace the repository working tree with",
+            re.IGNORECASE,
+        ),
+        "unsafe full-working-tree replacement instruction",
+    ),
+    (
+        re.compile(
+            r"Commit the generated `Package\.StoreAssociation\.xml` only if",
+            re.IGNORECASE,
+        ),
+        "unsafe Store association commit instruction",
+    ),
+    (
+        re.compile(
+            r"commit `Package\.StoreAssociation\.xml` only if desired",
+            re.IGNORECASE,
+        ),
+        "unsafe Store association commit instruction",
+    ),
+]
+
+for document in operational_documents:
+    if not document.exists():
+        continue
+    text = document.read_text(encoding="utf-8-sig", errors="ignore")
+    for pattern, description in stale_operational_patterns:
+        if pattern.search(text):
+            errors.append(
+                f"{description} in {document.relative_to(root)}"
+            )
+
+required_document_text = {
+    "BUILDING.md": [
+        "ScreenInkMaster.sln",
+        "Release",
+        "x86",
+        r"StoreSubmission\BUILD_TEST_X86.ps1",
+        r"ScreenInkMaster\bin\x86\Release\ScreenInkMaster.exe",
+        "Do not commit it.",
+    ],
+    "GITHUB_UPLOAD_INSTRUCTIONS.txt": [
+        "ScreenInkMaster.sln",
+        "Do not replace the entire repository working tree",
+        "Do not force-add or commit it.",
+    ],
+    "PARTNER_CENTER_VALUES.md": [
+        "Do not commit `Package.StoreAssociation.xml`.",
+        "Package Identity Name",
+        "Publisher subject/CN",
+    ],
+    "StoreSubmission/GIT_UPLOAD_FINAL_CHANGES.txt": [
+        "Do not replace the complete repository working tree",
+        "Package.StoreAssociation.xml",
+        "Do not force-add ignored Store files.",
+    ],
+    "StoreSubmission/NEXT_STEPS_FOR_USER.md": [
+        "BUILD_TEST_X86.ps1",
+        "Release x86",
+        "Do not commit `Package.StoreAssociation.xml`",
+    ],
+    "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md": [
+        "Do not commit `Package.StoreAssociation.xml`.",
+        "Partner Center-assigned values",
+    ],
+    "StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md": [
+        "Microsoft.VisualStudio.Workload.ManagedDesktop",
+        "Microsoft.VisualStudio.ComponentGroup.MSIX.Packaging",
+        "Microsoft.VisualStudio.Component.Windows11SDK.22621",
+        "Microsoft.Net.Component.4.7.2.TargetingPack",
+        "Release",
+        "x86",
+    ],
+}
+
+for relative_name, expected_values in required_document_text.items():
+    document = root / relative_name
+    if not document.exists():
+        continue
+    text = document.read_text(encoding="utf-8-sig", errors="ignore")
+    for expected in expected_values:
+        if expected not in text:
+            errors.append(
+                f"{relative_name} is missing required operational text: "
+                f"{expected!r}"
+            )
+
+gitignore = (root / ".gitignore").read_text(
+    encoding="utf-8-sig",
+    errors="ignore",
+)
+for required_ignore in [
+    "StoreSubmission/BuildOutput/",
+    "Package.StoreAssociation.xml",
+    "*.pfx",
+    "*.msixupload",
+    "*.appxupload",
+]:
+    if required_ignore not in gitignore:
+        errors.append(f".gitignore is missing: {required_ignore}")
+
+app_project = (
+    root / "ScreenInkMaster/ScreenInkMaster.csproj"
+).read_text(encoding="utf-8-sig")
+
 for expected in [
-    '<AssemblyName>ScreenInkMaster</AssemblyName>',
-    '<RootNamespace>ScreenInkMaster</RootNamespace>',
-    '<Platforms>x86</Platforms>',
-    '<PlatformTarget>x86</PlatformTarget>',
-    r'<ApplicationIcon>Resources\ScreenInkMaster.ico</ApplicationIcon>',
+    "<AssemblyName>ScreenInkMaster</AssemblyName>",
+    "<RootNamespace>ScreenInkMaster</RootNamespace>",
+    "<Platforms>x86</Platforms>",
+    "<PlatformTarget>x86</PlatformTarget>",
+    r"<ApplicationIcon>Resources\ScreenInkMaster.ico</ApplicationIcon>",
 ]:
     if expected not in app_project:
         errors.append(f"Main project missing expected setting: {expected}")
-if re.search(r'<PlatformTarget>x64</PlatformTarget>|<Platforms>[^<]*x64', app_project, re.I):
-    errors.append('Main project still advertises an x64 build even though IAWinFX.dll is 32-bit-required.')
 
-solution = (root / 'ScreenInkMaster.sln').read_text(encoding='utf-8-sig')
-if 'Release|x86' not in solution or 'Release|x64' in solution:
-    errors.append('Solution must expose Release|x86 and must not expose Release|x64 for the first Store release.')
+if re.search(
+    r"<PlatformTarget>x64</PlatformTarget>|<Platforms>[^<]*x64",
+    app_project,
+    re.IGNORECASE,
+):
+    errors.append(
+        "Main project still advertises an x64 build even though "
+        "IAWinFX.dll is 32-bit-required."
+    )
 
-package_project = (root / 'ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj').read_text(encoding='utf-8-sig')
-if '<AppxBundlePlatforms>x86</AppxBundlePlatforms>' not in package_project:
-    errors.append('Packaging project is not configured for x86.')
-if r'..\ScreenInkMaster\ScreenInkMaster.csproj' not in package_project:
-    errors.append('Packaging project does not reference ScreenInkMaster.csproj.')
+solution = (root / "ScreenInkMaster.sln").read_text(encoding="utf-8-sig")
+if "Release|x86" not in solution or "Release|x64" in solution:
+    errors.append(
+        "Solution must expose Release|x86 and must not expose Release|x64 "
+        "for the first Store release."
+    )
+
+package_project = (
+    root / "ScreenInkMaster.Package/ScreenInkMaster.Package.wapproj"
+).read_text(encoding="utf-8-sig")
+
+if "<AppxBundlePlatforms>x86</AppxBundlePlatforms>" not in package_project:
+    errors.append("Packaging project is not configured for x86.")
+
+if r"..\ScreenInkMaster\ScreenInkMaster.csproj" not in package_project:
+    errors.append(
+        "Packaging project does not reference ScreenInkMaster.csproj."
+    )
 
 expected_assets = {
-    'LargeTile.scale-100.png': (310, 310),
-    'SmallTile.scale-100.png': (71, 71),
-    'SplashScreen.scale-100.png': (620, 300),
-    'Square150x150Logo.scale-100.png': (150, 150),
-    'Square44x44Logo.scale-100.png': (44, 44),
-    'StoreLogo.scale-100.png': (50, 50),
-    'Wide310x150Logo.scale-100.png': (310, 150),
+    "LargeTile.scale-100.png": (310, 310),
+    "SmallTile.scale-100.png": (71, 71),
+    "SplashScreen.scale-100.png": (620, 300),
+    "Square150x150Logo.scale-100.png": (150, 150),
+    "Square44x44Logo.scale-100.png": (44, 44),
+    "StoreLogo.scale-100.png": (50, 50),
+    "Wide310x150Logo.scale-100.png": (310, 150),
 }
-asset_dir = root / 'ScreenInkMaster.Package/Images'
+
+asset_dir = root / "ScreenInkMaster.Package/Images"
 for name, size in expected_assets.items():
-    p = asset_dir / name
-    if not p.exists():
+    path = asset_dir / name
+    if not path.exists():
         errors.append(f"Missing MSIX asset: {name}")
         continue
     try:
-        with p.open('rb') as fh:
-            header = fh.read(24)
-        if len(header) < 24 or header[:8] != b'\x89PNG\r\n\x1a\n':
-            raise ValueError('not a PNG')
-        actual = struct.unpack('>II', header[16:24])
+        with path.open("rb") as stream:
+            header = stream.read(24)
+        if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
+            raise ValueError("not a PNG")
+        actual = struct.unpack(">II", header[16:24])
         if actual != size:
             errors.append(f"Wrong size {name}: {actual}, expected {size}")
     except Exception as exc:
         errors.append(f"Unreadable asset {name}: {exc}")
 
-manifest = (root / 'ScreenInkMaster.Package/Package.appxmanifest').read_text(encoding='utf-8-sig')
-if '<DisplayName>Screen Ink Master</DisplayName>' not in manifest:
-    errors.append('Store display name is not Screen Ink Master.')
-if 'Name="PartnerCenter.Placeholder"' in manifest or 'Publisher="CN=PartnerCenterPlaceholder"' in manifest:
-    warnings.append('Partner Center package identity is not associated yet. This is expected in source, but .msixupload generation must remain blocked.')
+manifest = (
+    root / "ScreenInkMaster.Package/Package.appxmanifest"
+).read_text(encoding="utf-8-sig")
 
-# Validate that the architecture reason still exists, so a future dependency change is noticed.
+if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
+    errors.append("Store display name is not Screen Ink Master.")
+
+if (
+    'Name="PartnerCenter.Placeholder"' in manifest
+    or 'Publisher="CN=PartnerCenterPlaceholder"' in manifest
+):
+    warnings.append(
+        "Partner Center package identity is not associated yet. This is "
+        "expected in source, but .msixupload generation must remain blocked."
+    )
+
+
 def clr_flags(path):
     data = path.read_bytes()
-    pe = struct.unpack_from('<I', data, 0x3C)[0]
-    coff = pe + 4
-    _, sections, _, _, _, opt_size, _ = struct.unpack_from('<HHIIIHH', data, coff)
-    opt = coff + 20
-    magic = struct.unpack_from('<H', data, opt)[0]
-    directories = opt + (96 if magic == 0x10B else 112)
-    cli_rva, _ = struct.unpack_from('<II', data, directories + 14 * 8)
-    section_table = opt + opt_size
-    for i in range(sections):
-        off = section_table + i * 40
-        virtual_size, virtual_address, raw_size, raw_ptr = struct.unpack_from('<IIII', data, off + 8)
-        if virtual_address <= cli_rva < virtual_address + max(virtual_size, raw_size):
-            cli = raw_ptr + (cli_rva - virtual_address)
-            return struct.unpack_from('<I', data, cli + 16)[0]
-    raise ValueError('CLR header not found')
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    coff = pe_offset + 4
+    _, sections, _, _, _, optional_size, _ = struct.unpack_from(
+        "<HHIIIHH",
+        data,
+        coff,
+    )
+    optional = coff + 20
+    magic = struct.unpack_from("<H", data, optional)[0]
+    directories = optional + (96 if magic == 0x10B else 112)
+    cli_rva, _ = struct.unpack_from("<II", data, directories + 14 * 8)
+    section_table = optional + optional_size
 
-ia = root / 'ScreenInkMaster/IAWinFX.dll'
+    for index in range(sections):
+        offset = section_table + index * 40
+        virtual_size, virtual_address, raw_size, raw_pointer = (
+            struct.unpack_from("<IIII", data, offset + 8)
+        )
+        section_size = max(virtual_size, raw_size)
+        if virtual_address <= cli_rva < virtual_address + section_size:
+            cli = raw_pointer + (cli_rva - virtual_address)
+            return struct.unpack_from("<I", data, cli + 16)[0]
+
+    raise ValueError("CLR header not found")
+
+
+ia = root / "ScreenInkMaster/IAWinFX.dll"
 if ia.exists():
     try:
         flags = clr_flags(ia)
         if not (flags & 0x2):
-            warnings.append('IAWinFX.dll is no longer marked 32-bit-required; reconsider whether an x64 migration is now possible.')
+            warnings.append(
+                "IAWinFX.dll is no longer marked 32-bit-required; reconsider "
+                "whether an x64 migration is now possible."
+            )
     except Exception as exc:
         errors.append(f"Could not inspect IAWinFX.dll architecture: {exc}")
 
-print('Screen Ink Master Store-readiness static verification')
-print('=' * 55)
+print("Screen Ink Master Store-readiness static verification")
+print("=" * 55)
+
 for item in warnings:
-    print('WARNING:', item)
+    print("WARNING:", item)
+
 for item in errors:
-    print('ERROR:', item)
+    print("ERROR:", item)
+
 if errors:
-    print(f'FAILED: {len(errors)} error(s), {len(warnings)} warning(s)')
+    print(f"FAILED: {len(errors)} error(s), {len(warnings)} warning(s)")
     sys.exit(1)
-print(f'PASSED: 0 errors, {len(warnings)} warning(s)')
+
+print(f"PASSED: 0 errors, {len(warnings)} warning(s)")

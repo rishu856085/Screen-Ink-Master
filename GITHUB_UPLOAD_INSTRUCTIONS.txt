@@ -1,40 +1,74 @@
-SCREEN INK MASTER - FULL SOURCE UPLOAD
-======================================
+SCREEN INK MASTER - CURRENT SAFE REPOSITORY UPDATE WORKFLOW
+===========================================================
 
 Repository:
 https://github.com/rishu856085/Screen-Ink-Master
 
-The current online repository was incomplete when checked: it showed root files but not the main source folders. Upload the entire contents of this prepared folder, not the ZIP file itself.
+The complete corrected Screen Ink Master source is already present on main.
+Do not replace the entire repository working tree with an old ZIP or prepared
+folder.
 
-EASIEST METHOD - GITHUB DESKTOP
--------------------------------
-1. Install GitHub Desktop.
-2. Sign in to GitHub.
-3. Clone: rishu856085/Screen-Ink-Master
-4. Open the cloned folder in File Explorer.
-5. Copy ALL files and folders from this prepared source folder into the cloned folder.
-6. Allow files with the same name to be replaced.
-7. Confirm these folders are present:
-     Ink Canvas
-     ScreenInkMaster.Package
-     Unsupported ARM packaging
-     ScreenInkMaster.Tests
-     .github
-     docs
-8. In GitHub Desktop, enter summary:
-     Import complete Screen Ink Master source and Store preparation
-9. Click Commit to main.
-10. Click Push origin.
-11. Refresh the GitHub webpage and confirm the folders are visible.
+CORRECT PROJECT PATHS
+---------------------
+- ScreenInkMaster.sln
+- ScreenInkMaster/
+- ScreenInkMaster.Package/
+- ScreenInkMaster.Tests/
+- StoreSubmission/
+- tools/
+- .github/workflows/
+- docs/
 
-DO NOT UPLOAD
+SAFE UPDATE PROCEDURE
+---------------------
+1. Fetch the latest remote state.
+2. Check out main.
+3. Pull with --ff-only.
+4. Preserve all newer source changes.
+5. Modify only the files required by the current task.
+6. Run:
+     python tools/verify_store_readiness.py
+7. Run task-specific tests.
+8. Review:
+     git status --short
+     git diff --check
+     git diff
+9. Stage only exact intended files.
+10. Review:
+      git diff --cached --check
+      git diff --cached
+11. Commit with a task-specific message.
+12. Push normally to origin/main.
+13. Verify Windows x86 CI for the exact pushed commit SHA.
+14. Report final SHA, CI URL/result, and clean git status.
+
+DO NOT REPLACE OR RESTORE
+-------------------------
+- Do not restore Ink Canvas.sln.
+- Do not restore old Ink Canvas project/package folder names.
+- Do not restore obsolete ARM-only packaging folder names.
+- Do not restore Release x64 or ARM64 for the first Store release.
+- Do not restore WXRIW identity, certificate, updater, or notice server.
+- Do not remove valid GPL attribution.
+
+DO NOT COMMIT
 -------------
-- bin folders
-- obj folders
-- .vs folder
-- AppPackages output
-- .pfx certificates
+- bin/
+- obj/
+- .vs/
+- AppPackages/
+- BundleArtifacts/
+- StoreSubmission/BuildOutput/
 - Package.StoreAssociation.xml
-- passwords, OTPs, tax forms, or Partner Center credentials
+- .pfx, .p12, .cer, or .snk files
+- .msix, .msixbundle, .msixupload, or .appxupload
+- passwords, tokens, OTPs, bank/tax/KYC documents, or account recovery material
 
-After Partner Center association, do not commit Store certificates or private account files.
+STORE ASSOCIATION
+-----------------
+Visual Studio may generate Package.StoreAssociation.xml after the publisher
+associates ScreenInkMaster.Package with the reserved Partner Center product.
+Keep that file local and ignored. Do not force-add or commit it.
+
+Never invent Package Identity Name or Publisher CN. Use only values generated
+through the real Partner Center association.

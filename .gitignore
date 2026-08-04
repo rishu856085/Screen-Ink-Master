@@ -358,3 +358,8 @@ healthchecksdb
 Package.StoreAssociation.xml
 **/AppPackages/
 **/BundleArtifacts/
+
+# Screen Ink Master local build, test, CI, and Store evidence
+StoreSubmission/BuildOutput/
+**/StoreSubmission/BuildOutput/
+*.trx

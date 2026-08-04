@@ -1,6 +1,6 @@
-# Partner Center values
+# Partner Center exact values
 
-Use the following values after signing in to the Windows Apps & Games dashboard.
+The canonical values are also recorded in `../PARTNER_CENTER_VALUES.md`.
 
 | Field | Value |
 |---|---|
@@ -20,14 +20,29 @@ Use the following values after signing in to the Windows Apps & Games dashboard.
 | Login required | No |
 | Microsoft Office required | No; optional for PowerPoint integration |
 
-## Values that must come from Partner Center
+## Partner Center-assigned values
 
-Do not invent or manually reuse upstream values:
+These values must be obtained from the actual reserved product and must never be
+invented or copied from the upstream application:
 
-- Package identity name
+- Package Identity Name
 - Publisher subject/CN
 - Store ID and product ID
-- Store association XML
-- Signing relationship
+- Store association identity values
+- signing relationship
 
-After reserving the product, right-click `ScreenInkMaster.Package` in Visual Studio and select **Publish → Associate App with the Store**. Choose the reserved `Screen Ink Master` product. Commit the generated `Package.StoreAssociation.xml` only if you are comfortable keeping the non-secret Store identity metadata in the public repository; never commit a private `.pfx` or password.
+Associate `ScreenInkMaster.Package` through Visual Studio 2022 using
+**Publish → Associate App with the Store**.
+
+After association:
+
+- verify `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally,
+- verify `PartnerCenter.Placeholder` and `CN=PartnerCenterPlaceholder` are gone,
+- compare the manifest identity directly with Partner Center.
+
+Do not commit `Package.StoreAssociation.xml`.
+Do not commit a `.pfx`, `.p12`, `.cer`, `.snk`, certificate password, account
+credential, OTP, KYC file, bank/tax file, or recovery code.
+
+The publisher personally performs Microsoft login, identity verification,
+agreements, payment/tax setup, reservation, and final submission.
