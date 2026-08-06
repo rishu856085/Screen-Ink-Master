@@ -35,7 +35,6 @@ Bundled third-party components
 ------------------------------
 - iNKORE.UI.WPF.Modern 0.9.25.1 — MIT License
 - Newtonsoft.Json 13.0.3 — MIT License
-- Microsoft.Windows.SDK.Contracts 10.0.22621.755 — Microsoft SDK/package license terms
 - Microsoft.CSharp 4.7.0 — MIT License (.NET Foundation)
 - Microsoft.VisualBasic 10.3.0 — MIT License (.NET Foundation)
 

@@ -18,15 +18,7 @@ Screen Ink Master is a modified work derived from Ink Canvas and is distributed 
 | Newtonsoft.Json | 13.0.3 | Newtonsoft | MIT | Yes (DLL) | Include MIT notice |
 | Microsoft.CSharp | 4.7.0 | .NET Foundation | MIT | No (reference assembly) | Package notice in repo |
 | Microsoft.VisualBasic | 10.3.0 | .NET Foundation | MIT | No (reference assembly) | Package notice in repo |
-| Microsoft.Windows.SDK.Contracts | 10.0.22621.755 | Microsoft | Microsoft SDK/package license | Metadata/reference only | Include SDK notice |
 | .NET Framework 4.7.2 | targeting pack | Microsoft | Microsoft software license terms | Runtime dependency on Windows | System requirement |
-
-## Local runtime files shipped with the desktop project
-
-| File | Purpose | License / rights | Copied into package |
-|------|---------|------------------|---------------------|
-| Windows.WinMD | WinRT interop for Store licensing | Microsoft SDK terms | Yes |
-| Windows.Foundation.UniversalApiContract.winmd | WinRT contract | Microsoft SDK terms | Yes |
 
 ## Optional local integration (not distributed)
 
