@@ -176,3 +176,24 @@ static checks, unit tests, and desktop compilation for that commit.
 
 It does not prove local application launch, feature behavior, Store
 association, package generation, WACK, submission, certification, or approval.
+
+## Microsoft Store licensing in development
+
+When built and run as a loose desktop EXE (without Store packaging), Screen Ink
+Master has no package identity. The licensing system detects this condition and
+displays **Development build** status. It does not claim to be Licensed or in a
+Trial. All features remain enabled for development and testing purposes.
+
+Real license and trial validation requires a packaged Store build that has been
+associated with a Partner Center product. The 15-day full-feature trial duration
+is configured in Partner Center, not in the application source code.
+
+To test real licensing behavior:
+
+1. Complete Partner Center association (a later step).
+2. Build an MSIX package via `BUILD_STORE_PACKAGE.ps1`.
+3. Install the package locally or deploy through Store.
+4. Verify trial activation, expiration, purchase, and offline license caching.
+
+The `BUILD_TEST_X86.ps1` script validates the desktop compilation and unit tests
+only. It does not produce a Store package or test licensing scenarios.

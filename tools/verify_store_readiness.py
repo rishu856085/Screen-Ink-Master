@@ -81,6 +81,18 @@ required = [
     "StoreSubmission/NAMING_MAP.md",
     "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md",
     "StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md",
+    "ScreenInkMaster/Licensing/LicenseAccessState.cs",
+    "ScreenInkMaster/Licensing/LicenseSnapshot.cs",
+    "ScreenInkMaster/Licensing/LicenseEvaluationInput.cs",
+    "ScreenInkMaster/Licensing/StoreLicenseEvaluator.cs",
+    "ScreenInkMaster/Licensing/IStoreLicenseService.cs",
+    "ScreenInkMaster/Licensing/LicenseStatusChangedEventArgs.cs",
+    "ScreenInkMaster/Licensing/StoreContextWindowInterop.cs",
+    "ScreenInkMaster/Licensing/MicrosoftStoreLicenseService.cs",
+    "ScreenInkMaster/Licensing/LicenseStatusViewModel.cs",
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml",
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs",
+    "ScreenInkMaster.Tests/StoreLicenseEvaluatorTests.cs",
 ]
 
 for item in required:
@@ -506,6 +518,92 @@ if (
         "Partner Center package identity is not associated yet. This is "
         "expected in source, but .msixupload generation must remain blocked."
     )
+
+# =====================================================================
+# Microsoft Store Licensing Verification
+# =====================================================================
+# Check that tracked application/test/project files use the required
+# Store licensing APIs and do not use forbidden legacy APIs.
+
+_licensing_scan_ext = {".cs", ".xaml", ".csproj", ".wapproj"}
+
+_licensing_tracked_app_files = [
+    path
+    for path in tracked_files
+    if path.suffix.casefold() in _licensing_scan_ext
+    and path.is_file()
+    and not any(
+        part.casefold() in {"tools", "docs", "storesubmission", ".github"}
+        for part in path.relative_to(root).parts
+    )
+]
+
+_required_licensing_patterns = [
+    (re.compile(r"Windows\.Services\.Store"), "Windows.Services.Store namespace usage"),
+    (re.compile(r"StoreContext"), "StoreContext usage"),
+    (re.compile(r"GetAppLicenseAsync"), "GetAppLicenseAsync call"),
+    (re.compile(r"OfflineLicensesChanged"), "OfflineLicensesChanged subscription"),
+    (re.compile(r"IInitializeWithWindow"), "IInitializeWithWindow HWND interop"),
+]
+
+_forbidden_licensing_patterns = [
+    (
+        re.compile(r"Windows\.ApplicationModel\.Store(?!\.)", re.IGNORECASE),
+        "forbidden legacy Windows.ApplicationModel.Store API",
+    ),
+    (
+        re.compile(r"CurrentAppSimulator", re.IGNORECASE),
+        "forbidden CurrentAppSimulator API",
+    ),
+    (
+        re.compile(
+            r"(?:TrialStartDate|FirstRunDate|TrialDaysRemaining)",
+            re.IGNORECASE,
+        ),
+        "forbidden custom local trial field",
+    ),
+]
+
+# Aggregate all text from tracked app/test files for required pattern checks
+_all_licensing_text = ""
+for path in _licensing_tracked_app_files:
+    try:
+        _all_licensing_text += path.read_text(encoding="utf-8-sig", errors="ignore")
+    except Exception:
+        pass
+
+for pattern, description in _required_licensing_patterns:
+    if not pattern.search(_all_licensing_text):
+        errors.append(f"Licensing: missing required {description} in tracked app/test files")
+
+# Check forbidden patterns per file
+for path in _licensing_tracked_app_files:
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
+    except Exception:
+        continue
+    relative = path.relative_to(root)
+    for pattern, description in _forbidden_licensing_patterns:
+        if pattern.search(text):
+            errors.append(f"Licensing: {description} found in {relative}")
+
+# Verify documentation mentions 15-day full-feature trial
+_doc_files_for_trial_check = [
+    root / "StoreSubmission/STORE_LISTING_FINAL.md",
+    root / "StoreSubmission/CERTIFICATION_NOTES.txt",
+    root / "PRIVACY.md",
+]
+
+for doc_path in _doc_files_for_trial_check:
+    if not doc_path.exists():
+        continue
+    doc_text = doc_path.read_text(encoding="utf-8-sig", errors="ignore")
+    if "15-day" not in doc_text.lower() and "15 day" not in doc_text.lower():
+        relative = doc_path.relative_to(root)
+        errors.append(
+            f"Licensing documentation: {relative} does not mention "
+            "15-day full-feature trial"
+        )
 
 
 def clr_flags(path):

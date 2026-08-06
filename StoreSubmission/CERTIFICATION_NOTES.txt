@@ -10,6 +10,16 @@ runFullTrust is required because the product is a packaged WPF desktop applicati
 Login:
 No login or test account is required.
 
+Pricing and trial:
+Paid app with a 15-day full-feature time-limited trial configured in Partner Center. All features are available during the active trial without restriction. No subscription. No add-on purchase. No custom account or payment server.
+
+Licensing implementation:
+Windows.Services.Store.StoreContext is used to query the Microsoft Store license. The app calls GetAppLicenseAsync() and evaluates IsActive, IsTrial, and ExpirationDate to determine access. The StoreContext is associated with the main WPF window handle (HWND) via IInitializeWithWindow COM interop. OfflineLicensesChanged is subscribed to detect license state changes while the app is running.
+
+When running as a loose (unpackaged) desktop EXE without Store identity, the app displays "Development build" status and does not claim to be Licensed or in a Trial. Real trial and purchase validation requires an associated packaged Store build.
+
+The owner HWND initialization ensures that Store purchase and license dialogs are parented to the application window.
+
 Core test procedure:
 1. Launch Screen Ink Master.
 2. Draw using a mouse, touch screen, or stylus.
@@ -32,3 +42,10 @@ The application does not contact the original Ink Canvas update or notice server
 Open source:
 The program is licensed under GNU GPL version 3. Complete corresponding source code is available at:
 https://github.com/rishu856085/Screen-Ink-Master
+
+Notes for certification team:
+- Windows.Services.Store.StoreContext is the only licensing API used.
+- The 15-day trial is configured in Partner Center, not hard-coded.
+- Full features are available during an active trial.
+- No custom timer, registry-based trial, or CurrentAppSimulator is used.
+- Real trial/purchase validation is pending Store association in Partner Center.

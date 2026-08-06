@@ -7,6 +7,7 @@
     <IsTestProject>true</IsTestProject>
     <AssemblyName>ScreenInkMaster.Tests</AssemblyName>
     <RootNamespace>ScreenInkMaster.Tests</RootNamespace>
+    <UseWPF>true</UseWPF>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +24,11 @@
       Instead, we link the pure model file directly — it has zero WPF dependencies.
     -->
     <Compile Include="..\ScreenInkMaster\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\LicenseAccessState.cs" Link="Licensing\LicenseAccessState.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\LicenseSnapshot.cs" Link="Licensing\LicenseSnapshot.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\LicenseEvaluationInput.cs" Link="Licensing\LicenseEvaluationInput.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\StoreLicenseEvaluator.cs" Link="Licensing\StoreLicenseEvaluator.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\LicenseStatusViewModel.cs" Link="Licensing\LicenseStatusViewModel.cs" />
   </ItemGroup>
 
 </Project>

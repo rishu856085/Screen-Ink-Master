@@ -14,7 +14,7 @@ English (United States)
 
 ## Pricing
 
-Paid app with a 15-day, full-featured free trial. Suggested launch price: select the Partner Center price tier closest to INR 199 in India and review the automatically converted prices for other markets.
+Paid app with a 15-day, full-featured free trial. All features are available during the trial without restriction. No subscription. No add-on purchase. Microsoft Store purchase required after trial expiration. Suggested launch price: select the Partner Center price tier closest to INR 199 in India and review the automatically converted prices for other markets.
 
 ## Short description
 
