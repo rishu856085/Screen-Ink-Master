@@ -29,6 +29,7 @@
     <Compile Include="..\ScreenInkMaster\Licensing\LicenseEvaluationInput.cs" Link="Licensing\LicenseEvaluationInput.cs" />
     <Compile Include="..\ScreenInkMaster\Licensing\StoreLicenseEvaluator.cs" Link="Licensing\StoreLicenseEvaluator.cs" />
     <Compile Include="..\ScreenInkMaster\Licensing\LicenseStatusViewModel.cs" Link="Licensing\LicenseStatusViewModel.cs" />
+    <Compile Include="..\ScreenInkMaster\Licensing\LicenseWorkspacePolicy.cs" Link="Licensing\LicenseWorkspacePolicy.cs" />
   </ItemGroup>
 
 </Project>

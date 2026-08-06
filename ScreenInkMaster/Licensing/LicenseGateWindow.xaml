@@ -6,7 +6,9 @@
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
-        Closing="Window_Closing">
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing"
+        Closed="Window_Closed">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -46,7 +48,10 @@
                     Click="BtnPurchase_Click"/>
             <Button Name="BtnRefresh" Content="Refresh License" Margin="0,0,8,0" Padding="12,6"
                     Click="BtnRefresh_Click"/>
-            <Button Name="BtnExit" Content="Exit" Padding="12,6"
+            <Button Name="BtnExit"
+                    Content="Exit"
+                    Padding="12,6"
+                    IsCancel="True"
                     Click="BtnExit_Click"/>
         </StackPanel>
 

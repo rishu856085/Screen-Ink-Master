@@ -893,8 +893,12 @@ namespace ScreenInkMaster
         bool isLoaded = false;
         //bool isAutoUpdateEnabled = false;
 
-        private void Window_Loaded(object sender, RoutedEventArgs e)
+        private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
+            // Block workspace interaction until the Microsoft Store entitlement is known.
+            // Only a snapshot with feature access may re-enable it.
+            Main_Grid.IsHitTestVisible = false;
+
             //new CountdownTimerWindow().ShowDialog();
             // Store-safe startup: do not contact the original project's update or notice server.
             Version version = Assembly.GetExecutingAssembly().GetName().Version;
@@ -938,8 +942,17 @@ namespace ScreenInkMaster
 
             isLoaded = true;
 
-            // Initialize Microsoft Store licensing after HWND is available.
-            _ = InitializeLicensingAsync();
+            // Await the initial Microsoft Store entitlement evaluation so an inactive
+            // packaged license cannot expose the workspace before the gate appears.
+            try
+            {
+                await InitializeLicensingAsync(
+                    _licenseLifetimeCts.Token);
+            }
+            catch (OperationCanceledException)
+                when (_applicationIsShuttingDown)
+            {
+            }
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -969,12 +982,23 @@ namespace ScreenInkMaster
         {
             LogHelper.WriteLogToFile("Screen Ink Master closed", LogHelper.LogType.Event);
 
+            // Cancel pending Store work before disposing the service so in-flight
+            // operations cannot touch a disposed instance.
+            _applicationIsShuttingDown = true;
+
+            if (!_licenseLifetimeCts.IsCancellationRequested)
+            {
+                _licenseLifetimeCts.Cancel();
+            }
+
             if (_licenseService != null)
             {
                 _licenseService.StatusChanged -= LicenseService_StatusChanged;
                 _licenseService.Dispose();
                 _licenseService = null;
             }
+
+            _licenseLifetimeCts.Dispose();
         }
 
         private static void PreloadIALibrary()
@@ -10330,12 +10354,26 @@ namespace ScreenInkMaster
         private IStoreLicenseService _licenseService;
         private LicenseStatusViewModel _licenseViewModel;
 
+        private readonly CancellationTokenSource _licenseLifetimeCts =
+            new CancellationTokenSource();
+
+        private bool _licenseInitializationStarted;
+        private bool _licenseGateOpen;
+        private bool _applicationIsShuttingDown;
+
         /// <summary>
-        /// Called from Window_Loaded to initialize Microsoft Store licensing.
+        /// Awaited from Window_Loaded to evaluate the Microsoft Store entitlement.
         /// Uses WindowInteropHelper to get the real HWND for Store UI association.
         /// </summary>
-        private async Task InitializeLicensingAsync()
+        private async Task<LicenseSnapshot> InitializeLicensingAsync(
+            CancellationToken cancellationToken)
         {
+            if (_licenseInitializationStarted)
+            {
+                return _licenseService?.Current;
+            }
+
+            _licenseInitializationStarted = true;
             _licenseService = new MicrosoftStoreLicenseService();
             _licenseViewModel = new LicenseStatusViewModel();
 
@@ -10343,63 +10381,125 @@ namespace ScreenInkMaster
 
             try
             {
-                var snapshot = await _licenseService.InitializeAsync(hwnd, CancellationToken.None);
-                _licenseViewModel.Apply(snapshot);
-                UpdateLicenseStatusUI(snapshot);
+                LicenseSnapshot snapshot =
+                    await _licenseService.InitializeAsync(
+                        hwnd,
+                        cancellationToken);
 
-                _licenseService.StatusChanged += LicenseService_StatusChanged;
+                cancellationToken.ThrowIfCancellationRequested();
 
-                if (!snapshot.HasFeatureAccess)
-                {
-                    ShowLicenseGate(snapshot);
-                }
+                _licenseService.StatusChanged +=
+                    LicenseService_StatusChanged;
+
+                ApplyLicenseSnapshot(snapshot, true);
+                return snapshot;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                LogHelper.NewLog("License initialization error: " + ex.GetType().Name);
-                var current = _licenseService.Current;
-                _licenseViewModel.Apply(current);
-                UpdateLicenseStatusUI(current);
+                LogHelper.NewLog(
+                    "License initialization error: " +
+                    ex.GetType().Name);
 
-                if (!current.HasFeatureAccess)
-                {
-                    ShowLicenseGate(current);
-                }
+                LicenseSnapshot current = _licenseService.Current;
+                ApplyLicenseSnapshot(current, true);
+                return current;
             }
         }
 
-        private void LicenseService_StatusChanged(object sender, LicenseStatusChangedEventArgs e)
+        private void LicenseService_StatusChanged(
+            object sender,
+            LicenseStatusChangedEventArgs e)
         {
+            if (e?.Snapshot == null || _applicationIsShuttingDown)
+            {
+                return;
+            }
+
             Dispatcher.InvokeAsync(() =>
             {
-                _licenseViewModel.Apply(e.Snapshot);
-                UpdateLicenseStatusUI(e.Snapshot);
-
-                if (!e.Snapshot.HasFeatureAccess)
+                if (!_applicationIsShuttingDown)
                 {
-                    ShowLicenseGate(e.Snapshot);
+                    ApplyLicenseSnapshot(e.Snapshot, true);
                 }
             });
         }
 
+        /// <summary>
+        /// Single funnel for applying a license snapshot to the UI. Workspace input is
+        /// governed exclusively by <see cref="LicenseWorkspacePolicy"/>.
+        /// </summary>
+        private void ApplyLicenseSnapshot(
+            LicenseSnapshot snapshot,
+            bool allowBlockingGate)
+        {
+            if (snapshot == null || _applicationIsShuttingDown)
+            {
+                return;
+            }
+
+            _licenseViewModel.Apply(snapshot);
+            UpdateLicenseStatusUI(snapshot);
+
+            Main_Grid.IsHitTestVisible =
+                LicenseWorkspacePolicy.ShouldEnableWorkspace(snapshot);
+
+            if (allowBlockingGate &&
+                LicenseWorkspacePolicy.ShouldOpenGate(
+                    snapshot,
+                    _licenseGateOpen,
+                    _applicationIsShuttingDown))
+            {
+                ShowLicenseGate(snapshot);
+            }
+        }
+
         private void ShowLicenseGate(LicenseSnapshot snapshot)
         {
-            var gate = new LicenseGateWindow(_licenseService, snapshot);
-            gate.Owner = this;
-            bool? result = gate.ShowDialog();
-
-            if (result != true || !gate.AccessGranted)
+            if (!LicenseWorkspacePolicy.ShouldOpenGate(
+                    snapshot,
+                    _licenseGateOpen,
+                    _applicationIsShuttingDown))
             {
-                // User closed gate without gaining access — exit the application.
-                CloseIsFromButton = true;
-                Application.Current.Shutdown();
+                return;
             }
-            else
+
+            _licenseGateOpen = true;
+            Main_Grid.IsHitTestVisible = false;
+
+            try
             {
-                // Access was granted, update UI
-                var current = _licenseService.Current;
-                _licenseViewModel.Apply(current);
-                UpdateLicenseStatusUI(current);
+                var gate = new LicenseGateWindow(
+                    _licenseService,
+                    snapshot,
+                    _licenseLifetimeCts.Token)
+                {
+                    Owner = this
+                };
+
+                bool? result = gate.ShowDialog();
+
+                if (result != true ||
+                    !gate.AccessGranted ||
+                    !_licenseService.Current.HasFeatureAccess)
+                {
+                    CloseIsFromButton = true;
+                    _applicationIsShuttingDown = true;
+                    _licenseLifetimeCts.Cancel();
+                    Application.Current.Shutdown();
+                    return;
+                }
+
+                ApplyLicenseSnapshot(
+                    _licenseService.Current,
+                    false);
+            }
+            finally
+            {
+                _licenseGateOpen = false;
             }
         }
 
@@ -10416,7 +10516,7 @@ namespace ScreenInkMaster
                     break;
 
                 case LicenseAccessState.TrialActive:
-                    TextBlockLicenseStatus.Text = "Trial";
+                    TextBlockLicenseStatus.Text = "Full-feature trial";
                     TextBlockLicenseExpiration.Text = LicenseStatusViewModel.FormatExpiration(
                         snapshot.ExpirationDate, snapshot.CheckedAtUtc);
                     BtnLicensePurchase.Visibility = Visibility.Visible;
@@ -10424,7 +10524,8 @@ namespace ScreenInkMaster
 
                 case LicenseAccessState.DevelopmentUnpackaged:
                     TextBlockLicenseStatus.Text = "Development build";
-                    TextBlockLicenseExpiration.Text = string.Empty;
+                    TextBlockLicenseExpiration.Text =
+                        "Microsoft Store licensing is unavailable outside the packaged app.";
                     BtnLicensePurchase.Visibility = Visibility.Collapsed;
                     break;
 
@@ -10441,7 +10542,7 @@ namespace ScreenInkMaster
                     break;
 
                 default:
-                    TextBlockLicenseStatus.Text = string.Empty;
+                    TextBlockLicenseStatus.Text = "Checking Store license\u2026";
                     TextBlockLicenseExpiration.Text = string.Empty;
                     BtnLicensePurchase.Visibility = Visibility.Collapsed;
                     break;
@@ -10450,31 +10551,69 @@ namespace ScreenInkMaster
 
         private async void BtnLicensePurchase_Click(object sender, RoutedEventArgs e)
         {
-            if (_licenseService == null) return;
+            if (_licenseService == null || _applicationIsShuttingDown) return;
+
+            BtnLicensePurchase.IsEnabled = false;
+            BtnLicenseRefresh.IsEnabled = false;
+
             try
             {
-                var snapshot = await _licenseService.PurchaseAsync(CancellationToken.None);
-                _licenseViewModel.Apply(snapshot);
-                UpdateLicenseStatusUI(snapshot);
+                LicenseSnapshot snapshot =
+                    await _licenseService.PurchaseAsync(
+                        _licenseLifetimeCts.Token);
+
+                ApplyLicenseSnapshot(snapshot, true);
+            }
+            catch (OperationCanceledException)
+                when (_applicationIsShuttingDown ||
+                      _licenseLifetimeCts.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
                 LogHelper.NewLog("Settings purchase click error: " + ex.GetType().Name);
             }
+            finally
+            {
+                if (!_applicationIsShuttingDown)
+                {
+                    BtnLicensePurchase.IsEnabled = true;
+                    BtnLicenseRefresh.IsEnabled = true;
+                }
+            }
         }
 
         private async void BtnLicenseRefresh_Click(object sender, RoutedEventArgs e)
         {
-            if (_licenseService == null) return;
+            if (_licenseService == null || _applicationIsShuttingDown) return;
+
+            BtnLicensePurchase.IsEnabled = false;
+            BtnLicenseRefresh.IsEnabled = false;
+
             try
             {
-                var snapshot = await _licenseService.RefreshAsync(CancellationToken.None);
-                _licenseViewModel.Apply(snapshot);
-                UpdateLicenseStatusUI(snapshot);
+                LicenseSnapshot snapshot =
+                    await _licenseService.RefreshAsync(
+                        _licenseLifetimeCts.Token);
+
+                ApplyLicenseSnapshot(snapshot, true);
+            }
+            catch (OperationCanceledException)
+                when (_applicationIsShuttingDown ||
+                      _licenseLifetimeCts.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
                 LogHelper.NewLog("Settings refresh click error: " + ex.GetType().Name);
+            }
+            finally
+            {
+                if (!_applicationIsShuttingDown)
+                {
+                    BtnLicensePurchase.IsEnabled = true;
+                    BtnLicenseRefresh.IsEnabled = true;
+                }
             }
         }
 

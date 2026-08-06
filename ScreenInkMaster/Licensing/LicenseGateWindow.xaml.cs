@@ -1,117 +1,234 @@
 using System;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace ScreenInkMaster.Licensing
 {
     /// <summary>
     /// A modal gate window that blocks workspace use when a valid license is not available.
-    /// Closing the gate without gaining access exits the application.
+    /// Closing the gate without gaining access leaves <see cref="AccessGranted"/> false so
+    /// the caller exits the application instead of exposing the workspace.
     /// </summary>
     public partial class LicenseGateWindow : Window
     {
         private readonly IStoreLicenseService _licenseService;
         private readonly LicenseStatusViewModel _viewModel;
+        private readonly CancellationTokenSource _operationCts;
         private bool _accessGranted;
+        private bool _isBusy;
 
         public bool AccessGranted => _accessGranted;
 
-        public LicenseGateWindow(IStoreLicenseService licenseService, LicenseSnapshot snapshot)
+        public LicenseGateWindow(
+            IStoreLicenseService licenseService,
+            LicenseSnapshot snapshot,
+            CancellationToken applicationCancellationToken)
         {
             InitializeComponent();
 
-            _licenseService = licenseService ?? throw new ArgumentNullException(nameof(licenseService));
+            _licenseService = licenseService ??
+                throw new ArgumentNullException(
+                    nameof(licenseService));
+
             _viewModel = new LicenseStatusViewModel();
             DataContext = _viewModel;
 
-            if (snapshot != null)
-            {
-                _viewModel.Apply(snapshot);
-                UpdateButtonVisibility(snapshot);
-            }
+            _operationCts =
+                CancellationTokenSource.CreateLinkedTokenSource(
+                    applicationCancellationToken);
+
+            ApplySnapshot(snapshot);
         }
 
-        private async void BtnPurchase_Click(object sender, RoutedEventArgs e)
+        private async void BtnPurchase_Click(
+            object sender,
+            RoutedEventArgs e)
         {
+            if (_isBusy)
+            {
+                return;
+            }
+
             SetBusy(true);
+
             try
             {
-                var snapshot = await _licenseService.PurchaseAsync(CancellationToken.None);
-                _viewModel.Apply(snapshot);
-                UpdateButtonVisibility(snapshot);
+                LicenseSnapshot snapshot =
+                    await _licenseService.PurchaseAsync(
+                        _operationCts.Token);
 
-                if (snapshot.HasFeatureAccess)
-                {
-                    _accessGranted = true;
-                    DialogResult = true;
-                    Close();
-                }
+                ApplySnapshot(snapshot);
+                CloseWhenAccessGranted(snapshot);
+            }
+            catch (OperationCanceledException)
+                when (_operationCts.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
-                Helpers.LogHelper.NewLog("LicenseGateWindow purchase error: " + ex.GetType().Name);
+                Helpers.LogHelper.NewLog(
+                    "LicenseGateWindow purchase error: " +
+                    ex.GetType().Name);
             }
             finally
             {
-                SetBusy(false);
+                if (!_operationCts.IsCancellationRequested)
+                {
+                    SetBusy(false);
+                }
             }
         }
 
-        private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
+        private async void BtnRefresh_Click(
+            object sender,
+            RoutedEventArgs e)
         {
+            if (_isBusy)
+            {
+                return;
+            }
+
             SetBusy(true);
+
             try
             {
-                var snapshot = await _licenseService.RefreshAsync(CancellationToken.None);
-                _viewModel.Apply(snapshot);
-                UpdateButtonVisibility(snapshot);
+                LicenseSnapshot snapshot =
+                    await _licenseService.RefreshAsync(
+                        _operationCts.Token);
 
-                if (snapshot.HasFeatureAccess)
-                {
-                    _accessGranted = true;
-                    DialogResult = true;
-                    Close();
-                }
+                ApplySnapshot(snapshot);
+                CloseWhenAccessGranted(snapshot);
+            }
+            catch (OperationCanceledException)
+                when (_operationCts.IsCancellationRequested)
+            {
             }
             catch (Exception ex)
             {
-                Helpers.LogHelper.NewLog("LicenseGateWindow refresh error: " + ex.GetType().Name);
+                Helpers.LogHelper.NewLog(
+                    "LicenseGateWindow refresh error: " +
+                    ex.GetType().Name);
             }
             finally
             {
-                SetBusy(false);
+                if (!_operationCts.IsCancellationRequested)
+                {
+                    SetBusy(false);
+                }
             }
         }
 
-        private void BtnExit_Click(object sender, RoutedEventArgs e)
+        private void BtnExit_Click(
+            object sender,
+            RoutedEventArgs e)
         {
             _accessGranted = false;
             DialogResult = false;
             Close();
         }
 
-        private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        private void Window_PreviewKeyDown(
+            object sender,
+            KeyEventArgs e)
         {
-            // If access was not granted and the window is being closed (e.g., via Alt+F4/Escape),
-            // the application must exit — Escape must not bypass a packaged inactive license.
-            if (!_accessGranted)
+            if (_isBusy)
             {
-                // Allow the window to close, then exit application in the caller.
+                e.Handled = true;
+                return;
             }
+
+            if (e.Key == Key.Enter)
+            {
+                e.Handled = true;
+
+                if (BtnPurchase.Visibility == Visibility.Visible &&
+                    BtnPurchase.IsEnabled)
+                {
+                    BtnPurchase.RaiseEvent(
+                        new RoutedEventArgs(
+                            Button.ClickEvent));
+                }
+                else if (BtnRefresh.IsEnabled)
+                {
+                    BtnRefresh.RaiseEvent(
+                        new RoutedEventArgs(
+                            Button.ClickEvent));
+                }
+            }
+        }
+
+        private void Window_Closing(
+            object sender,
+            System.ComponentModel.CancelEventArgs e)
+        {
+            if (!_operationCts.IsCancellationRequested)
+            {
+                _operationCts.Cancel();
+            }
+        }
+
+        private void Window_Closed(
+            object sender,
+            EventArgs e)
+        {
+            _operationCts.Dispose();
+        }
+
+        private void ApplySnapshot(
+            LicenseSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                return;
+            }
+
+            _viewModel.Apply(snapshot);
+            UpdateButtonVisibility(snapshot);
+        }
+
+        private void CloseWhenAccessGranted(
+            LicenseSnapshot snapshot)
+        {
+            if (snapshot == null ||
+                !snapshot.HasFeatureAccess)
+            {
+                return;
+            }
+
+            _accessGranted = true;
+            DialogResult = true;
+            Close();
         }
 
         private void SetBusy(bool busy)
         {
+            _isBusy = busy;
             _viewModel.IsBusy = busy;
-            ProgressBusy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            ProgressBusy.Visibility =
+                busy
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
             BtnPurchase.IsEnabled = !busy;
             BtnRefresh.IsEnabled = !busy;
             BtnExit.IsEnabled = !busy;
         }
 
-        private void UpdateButtonVisibility(LicenseSnapshot snapshot)
+        private void UpdateButtonVisibility(
+            LicenseSnapshot snapshot)
         {
-            BtnPurchase.Visibility = snapshot.CanPurchase ? Visibility.Visible : Visibility.Collapsed;
+            bool canPurchase =
+                snapshot != null &&
+                snapshot.CanPurchase;
+
+            BtnPurchase.Visibility =
+                canPurchase
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+
+            BtnPurchase.IsDefault = canPurchase;
+            BtnRefresh.IsDefault = !canPurchase;
         }
     }
 }

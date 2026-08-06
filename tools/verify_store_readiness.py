@@ -92,7 +92,9 @@ required = [
     "ScreenInkMaster/Licensing/LicenseStatusViewModel.cs",
     "ScreenInkMaster/Licensing/LicenseGateWindow.xaml",
     "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs",
+    "ScreenInkMaster/Licensing/LicenseWorkspacePolicy.cs",
     "ScreenInkMaster.Tests/StoreLicenseEvaluatorTests.cs",
+    "ScreenInkMaster.Tests/LicenseWorkspacePolicyTests.cs",
 ]
 
 for item in required:
@@ -604,6 +606,76 @@ for doc_path in _doc_files_for_trial_check:
             f"Licensing documentation: {relative} does not mention "
             "15-day full-feature trial"
         )
+
+# =====================================================================
+# Startup and license-gate hardening verification
+# =====================================================================
+# Checks are scoped to exact source files so the verifier never matches
+# its own pattern strings.
+
+
+def _read_source(relative_name):
+    path = root / relative_name
+    if not path.exists():
+        errors.append(f"Licensing hardening: missing source {relative_name}")
+        return None
+    return path.read_text(encoding="utf-8-sig", errors="ignore")
+
+
+_main_window_source = _read_source("ScreenInkMaster/MainWindow.xaml.cs")
+
+if _main_window_source is not None:
+    for expected, description in [
+        ("await InitializeLicensingAsync", "awaited initial license evaluation"),
+        (
+            "Main_Grid.IsHitTestVisible = false",
+            "startup workspace input block",
+        ),
+        (
+            "LicenseWorkspacePolicy.ShouldEnableWorkspace",
+            "workspace access policy usage",
+        ),
+        (
+            "LicenseWorkspacePolicy.ShouldOpenGate",
+            "gate policy usage",
+        ),
+        ("_licenseGateOpen", "single-gate reentrancy guard"),
+        ("_licenseLifetimeCts", "application-lifetime cancellation source"),
+    ]:
+        if expected not in _main_window_source:
+            errors.append(
+                "MainWindow.xaml.cs is missing required "
+                f"{description}: {expected!r}"
+            )
+
+    if "_ = InitializeLicensingAsync" in _main_window_source:
+        errors.append(
+            "MainWindow.xaml.cs still uses a fire-and-forget licensing call "
+            "('_ = InitializeLicensingAsync'); the initial entitlement "
+            "evaluation must be awaited."
+        )
+
+_gate_sources = {
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs": [
+        ("CreateLinkedTokenSource", "linked gate-operation cancellation"),
+        ("OperationCanceledException", "cancellation handling"),
+    ],
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml": [
+        ("PreviewKeyDown", "deterministic keyboard handling hook"),
+        ('IsCancel="True"', "Escape-exits cancel button"),
+    ],
+}
+
+for relative_name, expectations in _gate_sources.items():
+    gate_text = _read_source(relative_name)
+    if gate_text is None:
+        continue
+    for expected, description in expectations:
+        if expected not in gate_text:
+            errors.append(
+                f"{relative_name} is missing required {description}: "
+                f"{expected!r}"
+            )
 
 
 def clr_flags(path):

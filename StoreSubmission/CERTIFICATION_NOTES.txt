@@ -43,9 +43,21 @@ Open source:
 The program is licensed under GNU GPL version 3. Complete corresponding source code is available at:
 https://github.com/rishu856085/Screen-Ink-Master
 
+Startup and license-gate behavior:
+The initial Microsoft Store license check is awaited during window load, and workspace input is disabled until that check completes. Workspace input is enabled only when the resulting license snapshot grants feature access, so an inactive or expired packaged license cannot expose the annotation surface before the gate appears.
+
+Only one modal license gate can exist at a time. A single-gate guard is set before the modal dialog is shown and cleared only after it closes, so Microsoft Store license-change notifications (including OfflineLicensesChanged) cannot create nested or stacked license windows. While a gate is open, incoming license snapshots update that existing gate rather than opening another one.
+
+The gate's Exit button is the cancel button, so pressing Escape exits the application rather than bypassing an inactive packaged license. Enter activates Buy Full Version when purchasing is available, otherwise Refresh License. Gate operations use cancellation linked to the application lifetime, so pending Store calls are cancelled cleanly during shutdown.
+
 Notes for certification team:
 - Windows.Services.Store.StoreContext is the only licensing API used.
 - The 15-day trial is configured in Partner Center, not hard-coded.
 - Full features are available during an active trial.
+- The initial license check blocks workspace input until it resolves.
+- Only one modal license gate can exist; nested gates are prevented.
+- License-change events cannot create nested gates.
+- Escape exits the application instead of bypassing the gate.
 - No custom timer, registry-based trial, or CurrentAppSimulator is used.
+- No debug, environment-variable, or command-line license bypass exists.
 - Real trial/purchase validation is pending Store association in Partner Center.
