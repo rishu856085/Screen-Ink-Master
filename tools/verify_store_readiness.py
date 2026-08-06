@@ -455,9 +455,99 @@ if re.search(
     re.IGNORECASE,
 ):
     errors.append(
-        "Main project still advertises an x64 build even though "
-        "IAWinFX.dll is 32-bit-required."
+        "Main project still advertises an x64 build even though the "
+        "first Store release remains x86-only."
     )
+
+forbidden_package_patterns = [
+    "Microsoft.Office.Interop.PowerPoint",
+    "MicrosoftOfficeCore",
+]
+for pattern in forbidden_package_patterns:
+    if pattern in app_project:
+        errors.append(
+            f"Main project must not reference forbidden package: {pattern}"
+        )
+
+for forbidden_binary in [
+    "ScreenInkMaster/IACore.dll",
+    "ScreenInkMaster/IALoader.dll",
+    "ScreenInkMaster/IAWinFX.dll",
+]:
+    if (root / forbidden_binary).exists():
+        errors.append(f"Legacy Ink Analysis binary must not remain: {forbidden_binary}")
+
+for forbidden_source_token in [
+    "Microsoft.Office.Interop.PowerPoint",
+    "Microsoft.Office.Core",
+    "MsoTriState",
+]:
+    hits = []
+    for path in tracked_files:
+        if path.suffix.casefold() not in {".cs", ".csproj"}:
+            continue
+        relative = path.relative_to(root)
+        if relative.parts and relative.parts[0].casefold() == "tools":
+            continue
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
+        if forbidden_source_token in text:
+            hits.append(str(relative))
+    if hits:
+        errors.append(
+            f"Forbidden Office interop token {forbidden_source_token!r} in: "
+            + ", ".join(hits)
+        )
+
+for required_redistribution_file in [
+    "ScreenInkMaster/Resources/OpenSourceNotices.txt",
+    "StoreSubmission/ASSET_PROVENANCE.md",
+    "ScreenInkMaster/PowerPoint/IPowerPointAutomation.cs",
+    "ScreenInkMaster/PowerPoint/LateBoundPowerPointAutomation.cs",
+    "ScreenInkMaster/PowerPoint/PowerPointStateTracker.cs",
+    "ScreenInkMaster.Tests/PowerPointStateTrackerTests.cs",
+    "ScreenInkMaster.Tests/GeometricInkRecognizerTests.cs",
+    "StoreSubmission/MANUAL_SMOKE_TEST_STATUS.md",
+]:
+    require(required_redistribution_file)
+
+for forbidden_ia_token in ["InkAnalyzer", "AnalysisAlternate", "InkDrawingNode", "IAWinFX", "IACore", "IALoader"]:
+    hits = []
+    for path in tracked_files:
+        if path.suffix.casefold() not in {".cs", ".csproj"}:
+            continue
+        relative = path.relative_to(root)
+        if relative.parts and relative.parts[0].casefold() in {"tools", "storesubmission"}:
+            continue
+        if relative.name.casefold() == "third-party-notices.md":
+            continue
+        text = path.read_text(encoding="utf-8-sig", errors="ignore")
+        if forbidden_ia_token in text:
+            hits.append(str(relative))
+    if hits:
+        errors.append(
+            f"Forbidden legacy Ink Analysis token {forbidden_ia_token!r} in: "
+            + ", ".join(hits)
+        )
+
+if "GeometricInkRecognizer" not in app_project and "GeometricInkRecognizer" not in (
+    root / "ScreenInkMaster/Helpers/InkRecognizeHelper.cs"
+).read_text(encoding="utf-8-sig", errors="ignore"):
+    errors.append("Managed geometric recognizer is missing from application source.")
+
+third_party_notices = (root / "THIRD-PARTY-NOTICES.md").read_text(
+    encoding="utf-8-sig",
+    errors="ignore",
+)
+if "must be verified before distributing" in third_party_notices.casefold():
+    errors.append(
+        "THIRD-PARTY-NOTICES.md still contains unresolved pre-release checklist language."
+    )
+for removed_component in ["IACore.dll", "IALoader.dll", "IAWinFX.dll", "MicrosoftOfficeCore"]:
+    shipped_section = third_party_notices.split("## Removed components", 1)[0]
+    if removed_component in shipped_section:
+        errors.append(
+            f"THIRD-PARTY-NOTICES.md still lists removed component as shipped: {removed_component}"
+        )
 
 solution = (root / "ScreenInkMaster.sln").read_text(encoding="utf-8-sig")
 if "Release|x86" not in solution or "Release|x64" in solution:

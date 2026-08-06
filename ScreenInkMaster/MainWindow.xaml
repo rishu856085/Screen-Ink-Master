@@ -816,6 +816,27 @@
                                 </TextBlock>
                             </ui:SimpleStackPanel>
                         </GroupBox>
+                        <GroupBox Header="Open-source software — GNU GPL v3">
+                            <ui:SimpleStackPanel Spacing="8">
+                                <TextBlock FontSize="14" TextWrapping="Wrap">
+                                    Screen Ink Master is modified open-source software. You may charge for copies under GPL v3, but corresponding source and license rights must remain available.
+                                </TextBlock>
+                                <TextBlock FontSize="14">
+                                    <Bold>Source:</Bold>
+                                    <Hyperlink Click="HyperlinkSource_Click">
+                                        <TextBlock Text="https://github.com/rishu856085/Screen-Ink-Master"/>
+                                    </Hyperlink>
+                                </TextBlock>
+                                <Button Name="BtnViewOpenSourceNotices"
+                                        Content="View license and notices"
+                                        HorizontalAlignment="Left"
+                                        Padding="10,4"
+                                        Click="BtnViewOpenSourceNotices_Click"/>
+                                <TextBlock FontSize="12" Foreground="Gray" TextWrapping="Wrap">
+                                    This program is provided without warranty of any kind. See the bundled notices for upstream attribution and third-party licenses.
+                                </TextBlock>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
                         <GroupBox Name="GroupBoxLicenseStatus" Header="Store License">
                             <ui:SimpleStackPanel Spacing="8">
                                 <TextBlock Name="TextBlockLicenseStatus" FontSize="14" FontWeight="SemiBold"/>

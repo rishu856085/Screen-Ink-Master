@@ -24,6 +24,10 @@
       Instead, we link the pure model file directly — it has zero WPF dependencies.
     -->
     <Compile Include="..\ScreenInkMaster\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />
+    <Compile Include="..\ScreenInkMaster\Helpers\InkRecognizeHelper.cs" Link="InkRecognizeHelper.cs" />
+    <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointAutomationSnapshot.cs" Link="PowerPoint\PowerPointAutomationSnapshot.cs" />
+    <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointAutomationTransition.cs" Link="PowerPoint\PowerPointAutomationTransition.cs" />
+    <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointStateTracker.cs" Link="PowerPoint\PowerPointStateTracker.cs" />
     <Compile Include="..\ScreenInkMaster\Licensing\LicenseAccessState.cs" Link="Licensing\LicenseAccessState.cs" />
     <Compile Include="..\ScreenInkMaster\Licensing\LicenseSnapshot.cs" Link="Licensing\LicenseSnapshot.cs" />
     <Compile Include="..\ScreenInkMaster\Licensing\LicenseEvaluationInput.cs" Link="Licensing\LicenseEvaluationInput.cs" />

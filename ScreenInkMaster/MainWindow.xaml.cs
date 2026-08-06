@@ -1,8 +1,7 @@
-using ScreenInkMaster.Helpers;
+﻿using ScreenInkMaster.Helpers;
 using ScreenInkMaster.Licensing;
 using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Helpers;
-using Microsoft.Office.Interop.PowerPoint;
 using Microsoft.VisualBasic;
 using Microsoft.Win32;
 using Newtonsoft.Json;
@@ -927,18 +926,12 @@ namespace ScreenInkMaster
             LoadRemovedToolbarColors();
             // Must come after the swatches are loaded, so a removed colour can be skipped.
             RestoreLastInkColor();
-            if (Environment.Is64BitProcess)
-            {
-                GroupBoxInkRecognition.Visibility = Visibility.Collapsed;
-            }
 
             ThemeManager.Current.ApplicationTheme = ApplicationTheme.Light;
             SystemEvents_UserPreferenceChanged(null, null);
 
             TextBlockVersion.Text = Assembly.GetExecutingAssembly().GetName().Version.ToString();
             LogHelper.WriteLogToFile("Screen Ink Master Loaded", LogHelper.LogType.Event);
-
-            PreloadIALibrary();
 
             isLoaded = true;
 
@@ -999,23 +992,6 @@ namespace ScreenInkMaster
             }
 
             _licenseLifetimeCts.Dispose();
-        }
-
-        private static void PreloadIALibrary()
-        {
-            GC.KeepAlive(typeof(InkAnalyzer));
-            GC.KeepAlive(typeof(AnalysisAlternate));
-            GC.KeepAlive(typeof(InkDrawingNode));
-            var analyzer = new InkAnalyzer();
-            analyzer.AddStrokes(new StrokeCollection() {
-                new Stroke(new StylusPointCollection() {
-                    new StylusPoint(114,514),
-                    new StylusPoint(191,9810),
-                    new StylusPoint(7,21),
-                    new StylusPoint(123,789),
-                })
-            });
-            analyzer.Analyze();
         }
 
         private void LoadSettings(bool isStartup = true)
@@ -2859,667 +2835,6 @@ namespace ScreenInkMaster
 
         #endregion Touch Events
 
-        #region PowerPoint
-
-        public static Microsoft.Office.Interop.PowerPoint.Application pptApplication = null;
-        public static Microsoft.Office.Interop.PowerPoint.Presentation presentation = null;
-        public static Microsoft.Office.Interop.PowerPoint.Slides slides = null;
-        public static Microsoft.Office.Interop.PowerPoint.Slide slide = null;
-        public static int slidescount = 0;
-        private void BtnCheckPPT_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                pptApplication = (Microsoft.Office.Interop.PowerPoint.Application)Marshal.GetActiveObject("PowerPoint.Application");
-                //pptApplication.SlideShowWindows[1].View.Next();
-                if (pptApplication != null)
-                {
-                    //Get presentation object
-                    presentation = pptApplication.ActivePresentation;
-                    pptApplication.SlideShowBegin += PptApplication_SlideShowBegin;
-                    pptApplication.SlideShowNextSlide += PptApplication_SlideShowNextSlide;
-                    pptApplication.SlideShowEnd += PptApplication_SlideShowEnd;
-                    // Get slides collection
-                    slides = presentation.Slides;
-                    // Get slide count
-                    slidescount = slides.Count;
-                    memoryStreams = new MemoryStream[Math.Max(200, slidescount + 2)];
-                    // Get current selected slide
-                    try
-                    {
-                        // In normal view, this gets the current selected slide object
-                        // However, in reading mode this throws an exception
-                        slide = slides[pptApplication.ActiveWindow.Selection.SlideRange.SlideNumber];
-                    }
-                    catch
-                    {
-                        // When exception in reading mode, use this method to get current slide
-                        slide = pptApplication.SlideShowWindows[1].View.Slide;
-                    }
-                }
-
-                if (pptApplication == null) throw new Exception();
-                //BtnCheckPPT.Visibility = Visibility.Collapsed;
-                StackPanelPPTControls.Visibility = Visibility.Visible;
-            }
-            catch
-            {
-                //BtnCheckPPT.Visibility = Visibility.Visible;
-                StackPanelPPTControls.Visibility = Visibility.Collapsed;
-                MessageBox.Show("Slide not found");
-            }
-        }
-        private void ToggleSwitchSupportWPS_Toggled(object sender, RoutedEventArgs e)
-        {
-            if (!isLoaded) return;
-
-            Settings.PowerPointSettings.IsSupportWPS = ToggleSwitchSupportWPS.IsOn;
-            SaveSettingsToFile();
-        }
-
-        public static bool isWPSSupportOn => Settings.PowerPointSettings.IsSupportWPS;
-
-        public static bool IsShowingRestoreHiddenSlidesWindow = false;
-
-        public static bool IsNotifyPreviousPageWindowShown = false;
-
-        private void TimerCheckPPT_Elapsed(object sender, ElapsedEventArgs e)
-        {
-            if (IsShowingRestoreHiddenSlidesWindow) return;
-            try
-            {
-                Process[] processes = Process.GetProcessesByName("wpp");
-                if (processes.Length > 0 && !isWPSSupportOn)
-                {
-                    return;
-                }
-
-                //Pre-creating PowerPoint instance below will remove the PowerPoint splash screen
-                //pptApplication = (Microsoft.Office.Interop.PowerPoint.Application)Activator.CreateInstance(Marshal.GetTypeFromCLSID(new Guid("91493441-5A91-11CF-8700-00AA0060263B")));
-                //new ComAwareEventInfo(typeof(EApplication_Event), "SlideShowBegin").AddEventHandler(pptApplication, new EApplication_SlideShowBeginEventHandler(this.PptApplication_SlideShowBegin));
-                //new ComAwareEventInfo(typeof(EApplication_Event), "SlideShowEnd").AddEventHandler(pptApplication, new EApplication_SlideShowEndEventHandler(this.PptApplication_SlideShowEnd));
-                //new ComAwareEventInfo(typeof(EApplication_Event), "SlideShowNextSlide").AddEventHandler(pptApplication, new EApplication_SlideShowNextSlideEventHandler(this.PptApplication_SlideShowNextSlide));
-                //ConfigHelper.Instance.IsInitApplicationSuccessful = true;
-
-                pptApplication = (Microsoft.Office.Interop.PowerPoint.Application)Marshal.GetActiveObject("PowerPoint.Application");
-
-                if (pptApplication != null)
-                {
-                    timerCheckPPT.Stop();
-                    //Get presentation object
-                    presentation = pptApplication.ActivePresentation;
-                    pptApplication.PresentationClose += PptApplication_PresentationClose;
-                    pptApplication.SlideShowBegin += PptApplication_SlideShowBegin;
-                    pptApplication.SlideShowNextSlide += PptApplication_SlideShowNextSlide;
-                    pptApplication.SlideShowEnd += PptApplication_SlideShowEnd;
-                    // Get slides collection
-                    slides = presentation.Slides;
-
-                    // Get slide count
-                    slidescount = slides.Count;
-                    memoryStreams = new MemoryStream[Math.Max(200, slidescount + 2)];
-                    // Get current selected slide
-                    try
-                    {
-                        // In normal view, this gets the current selected slide object
-                        // However, in reading mode this throws an exception
-                        slide = slides[pptApplication.ActiveWindow.Selection.SlideRange.SlideNumber];
-                    }
-                    catch
-                    {
-                        // When exception in reading mode, use this method to get current slide
-                        slide = pptApplication.SlideShowWindows[1].View.Slide;
-                    }
-                }
-
-                if (pptApplication == null) return;
-                //BtnCheckPPT.Visibility = Visibility.Collapsed;
-
-                // Jump to last played page
-                if (Settings.PowerPointSettings.IsNotifyPreviousPage)
-                    Application.Current.Dispatcher.BeginInvoke(() =>
-                        {
-                            string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) +
-                                                       @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
-                            string folderPath = defaultFolderPath + presentation.Name + "_" + presentation.Slides.Count;
-                            if (File.Exists(folderPath + "/Position") & !IsNotifyPreviousPageWindowShown) //Check if NotifyPreviousPage window already exists
-                            {
-                                if (int.TryParse(File.ReadAllText(folderPath + "/Position"), out var page))
-                                {
-                                    IsNotifyPreviousPageWindowShown= true;
-                                    if (page <= 0) return;
-                                    new YesOrNoNotificationWindow($"Last played at slide {page}, jump to it now?", () =>
-                                    {
-                                        if (pptApplication.SlideShowWindows.Count >= 1)
-                                        {
-                                            // If already playing, jump
-                                            presentation.SlideShowWindow.View.GotoSlide(page);
-                                        }
-                                        else
-                                        {
-                                            presentation.Windows[1].View.GotoSlide(page);
-                                        }
-                                    }).ShowDialog();
-                                }
-                            }
-                        }, DispatcherPriority.Normal);
-
-
-                //Check for hidden slides
-                if (Settings.PowerPointSettings.IsNotifyHiddenPage)
-                {
-                    bool isHaveHiddenSlide = false;
-                    foreach (Slide slide in slides)
-                    {
-                        if (slide.SlideShowTransition.Hidden == Microsoft.Office.Core.MsoTriState.msoTrue)
-                        {
-                            isHaveHiddenSlide = true;
-                            break;
-                        }
-                    }
-
-                    Application.Current.Dispatcher.BeginInvoke(() =>
-                    {
-                        if (isHaveHiddenSlide && !IsShowingRestoreHiddenSlidesWindow)
-                        {
-                            IsShowingRestoreHiddenSlidesWindow = true;
-                            new YesOrNoNotificationWindow("Hidden slides detected in this presentation. Unhide them?",
-                                () =>
-                                {
-                                    foreach (Slide slide in slides)
-                                    {
-                                        if (slide.SlideShowTransition.Hidden ==
-                                            Microsoft.Office.Core.MsoTriState.msoTrue)
-                                        {
-                                            slide.SlideShowTransition.Hidden =
-                                                Microsoft.Office.Core.MsoTriState.msoFalse;
-                                        }
-                                    }
-                                }).ShowDialog();
-                        }
-
-
-
-                        BtnPPTSlideShow.Visibility = Visibility.Visible;
-                    }, DispatcherPriority.Normal);
-                }
-
-                //If slideshow already started, enter canvas mode immediately
-                if (pptApplication.SlideShowWindows.Count >= 1)
-                {
-                    PptApplication_SlideShowBegin(pptApplication.SlideShowWindows[1]);
-                }
-            }
-            catch
-            {
-                //StackPanelPPTControls.Visibility = Visibility.Collapsed;
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    BtnPPTSlideShow.Visibility = Visibility.Collapsed;
-                });
-                timerCheckPPT.Start();
-            }
-        }
-
-        private void PptApplication_PresentationClose(Presentation Pres)
-        {
-            pptApplication.PresentationClose -= PptApplication_PresentationClose;
-            pptApplication.SlideShowBegin -= PptApplication_SlideShowBegin;
-            pptApplication.SlideShowNextSlide -= PptApplication_SlideShowNextSlide;
-            pptApplication.SlideShowEnd -= PptApplication_SlideShowEnd;
-            pptApplication = null;
-            timerCheckPPT.Start();
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                //BtnPPTSlideShow.Visibility = Visibility.Collapsed;
-                BtnPPTSlideShowEnd.Visibility = Visibility.Collapsed;
-            });
-        }
-
-        bool isPresentationHaveBlackSpace = false;
-
-
-        private string pptName = null;
-        int currentShowPosition = -1;
-        //bool isButtonBackgroundTransparent = true; //This variable is only for slideshow optimization
-        private void PptApplication_SlideShowBegin(SlideShowWindow Wn)
-        {
-            LogHelper.WriteLogToFile("PowerPoint Application Slide Show Begin", LogHelper.LogType.Event);
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                if (currentMode == 1)
-                {
-                    // Exit canvas mode
-                    BtnSwitch_Click(null, null);
-                }
-
-                //Adjust colors
-                double screenRatio = SystemParameters.PrimaryScreenWidth / SystemParameters.PrimaryScreenHeight;
-                if (Math.Abs(screenRatio - 16.0 / 9) <= -0.01)
-                {
-                    if (Wn.Presentation.PageSetup.SlideWidth / Wn.Presentation.PageSetup.SlideHeight < 1.65)
-                    {
-                        isPresentationHaveBlackSpace = true;
-                        //isButtonBackgroundTransparent = ToggleSwitchTransparentButtonBackground.IsOn;
-
-                        if (BtnSwitchTheme.Content.ToString() == "Dark")
-                        {
-                            //Light
-                            BtnExit.Foreground = Brushes.White;
-                            SymbolIconBtnColorBlackContent.Foreground = Brushes.White;
-                            ThemeManager.Current.ApplicationTheme = ApplicationTheme.Dark;
-                            //BtnExit.Background = new SolidColorBrush(StringToColor("#AACCCCCC"));
-                        }
-                        else
-                        {
-                            //Dark
-                            //BtnExit.Background = new SolidColorBrush(StringToColor("#AA555555"));
-                        }
-                    }
-                }
-                else if (screenRatio == -256 / 135)
-                {
-
-                }
-
-                slidescount = Wn.Presentation.Slides.Count;
-                previousSlideID = 0;
-                memoryStreams = new MemoryStream[Math.Max(200, slidescount + 2)];
-
-                pptName = Wn.Presentation.Name;
-                LogHelper.NewLog("Name: " + Wn.Presentation.Name);
-                LogHelper.NewLog("Slides Count: " + slidescount.ToString());
-
-                //Check for existing ink and load
-                if (Settings.PowerPointSettings.IsAutoSaveStrokesInPowerPoint)
-                {
-                    string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
-                    if (Directory.Exists(defaultFolderPath + Wn.Presentation.Name + "_" + Wn.Presentation.Slides.Count))
-                    {
-                        LogHelper.WriteLogToFile("Found saved strokes", LogHelper.LogType.Trace);
-                        FileInfo[] files = new DirectoryInfo(defaultFolderPath + Wn.Presentation.Name + "_" + Wn.Presentation.Slides.Count).GetFiles();
-                        int count = 0;
-                        foreach (FileInfo file in files)
-                        {
-                            if (file.Name != "Position")
-                            {
-                                int i = -1;
-                                try
-                                {
-                                    i = int.Parse(System.IO.Path.GetFileNameWithoutExtension(file.Name));
-                                    //var fs = new FileStream(file.FullName, FileMode.Open, FileAccess.Read);
-                                    //MemoryStream ms = new MemoryStream(File.ReadAllBytes(file.FullName));
-                                    //new StrokeCollection(fs).Save(ms);
-                                    //ms.Position = 0;
-                                    memoryStreams[i] = new MemoryStream(File.ReadAllBytes(file.FullName));
-                                    memoryStreams[i].Position = 0;
-                                    count++;
-                                }
-                                catch (Exception ex)
-                                {
-                                    LogHelper.WriteLogToFile(string.Format("Failed to load strokes on Slide {0}\n{1}", i, ex.ToString()), LogHelper.LogType.Error);
-                                }
-                            }
-                        }
-                        LogHelper.WriteLogToFile(string.Format("Loaded {0} saved strokes", count.ToString()));
-                    }
-                }
-
-                pointDesktop = new Point(ViewboxFloatingBar.Margin.Left, ViewboxFloatingBar.Margin.Top);
-                pointPPT = new Point(-1, -1);
-
-                StackPanelPPTControls.Visibility = Visibility.Visible;
-                BtnPPTSlideShow.Visibility = Visibility.Collapsed;
-                BtnPPTSlideShowEnd.Visibility = Visibility.Visible;
-                ViewBoxStackPanelMain.Margin = new Thickness(10, 10, 10, 10);
-
-                if (Settings.PowerPointSettings.IsShowCanvasAtNewSlideShow && Main_Grid.Background == Brushes.Transparent)
-                {
-                    if (currentMode != 0)
-                    {
-                        currentMode = 0;
-                        GridBackgroundCover.Visibility = Visibility.Collapsed;
-
-                        //SaveStrokes();
-                        ClearStrokes(true);
-
-                        if (BtnSwitchTheme.Content.ToString() == "Light")
-                        {
-                            BtnSwitch.Content = "Board";
-                        }
-                        else
-                        {
-                            BtnSwitch.Content = "Board";
-                        }
-                        StackPanelPPTButtons.Visibility = Visibility.Visible;
-                    }
-                    BtnHideInkCanvas_Click(BtnHideInkCanvas, null);
-                }
-                //if (GridBackgroundCover.Visibility == Visibility.Visible)
-                //{
-                //    SaveStrokes();
-                //    currentMode = 0;
-                //    GridBackgroundCover.Visibility = Visibility.Hidden;
-                //}
-
-                ClearStrokes(true);
-
-                SetBorderFloatingBarMainControlsVisibility(true, false);
-                BorderPenColorRed_MouseUp(BorderPenColorRed, null);
-
-                if (Settings.PowerPointSettings.IsShowCanvasAtNewSlideShow == false)
-                {
-                    BtnHideInkCanvas_Click(BtnHideInkCanvas, null);
-                }
-
-                isEnteredSlideShowEndEvent = false;
-                PptNavigationTextBlock.Text = $"{Wn.View.CurrentShowPosition}/{Wn.Presentation.Slides.Count}";
-                LogHelper.NewLog("PowerPoint Slide Show Loading process complete");
-
-                new Thread(new ThreadStart(() =>
-                {
-                    Thread.Sleep(100);
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
-                    });
-                })).Start();
-            });
-            //previousSlideID = Wn.View.CurrentShowPosition;
-            ////Check for existing ink and load current page
-            //if (Settings.Automation.IsAutoSaveStrokesInPowerPoint)
-            //{
-            //    try
-            //    {
-            //        if (memoryStreams[Wn.View.CurrentShowPosition].Length > 0)
-            //        {
-            //            Application.Current.Dispatcher.Invoke(() =>
-            //            {
-            //                inkCanvas.Strokes = new System.Windows.Ink.StrokeCollection(memoryStreams[Wn.View.CurrentShowPosition]);
-            //            });
-            //        }
-            //    }
-            //    catch (Exception ex)
-            //    {
-            //        LogHelper.WriteLogToFile(string.Format("Failed to load strokes for current slide (Slide {0})\n{1}", Wn.View.CurrentShowPosition, ex.ToString()), LogHelper.LogType.Error);
-            //    }
-            //}
-        }
-
-        bool isEnteredSlideShowEndEvent = false; //Prevent duplicate calls causing ink save failure
-        private void PptApplication_SlideShowEnd(Presentation Pres)
-        {
-            IsNotifyPreviousPageWindowShown = false;
-            LogHelper.WriteLogToFile(string.Format("PowerPoint Slide Show End"), LogHelper.LogType.Event);
-            if (isEnteredSlideShowEndEvent)
-            {
-                LogHelper.WriteLogToFile("Detected previous entrance, returning");
-                return;
-            }
-            isEnteredSlideShowEndEvent = true;
-            if (Settings.PowerPointSettings.IsAutoSaveStrokesInPowerPoint)
-            {
-                string defaultFolderPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) + @"\Screen Ink Master Strokes\Auto Saved\Presentations\";
-                string folderPath = defaultFolderPath + Pres.Name + "_" + Pres.Slides.Count;
-                if (!Directory.Exists(folderPath))
-                {
-                    Directory.CreateDirectory(folderPath);
-                }
-                try
-                {
-                    File.WriteAllText(folderPath + "/Position", previousSlideID.ToString());
-                }
-                catch { }
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    try
-                    {
-                        MemoryStream ms = new MemoryStream();
-                        inkCanvas.Strokes.Save(ms);
-                        ms.Position = 0;
-                        memoryStreams[currentShowPosition] = ms;
-                    }
-                    catch { }
-                });
-                for (int i = 1; i <= Pres.Slides.Count; i++)
-                {
-                    if (memoryStreams[i] != null)
-                    {
-                        try
-                        {
-                            if (memoryStreams[i].Length > 8)
-                            {
-                                byte[] srcBuf = new Byte[memoryStreams[i].Length];
-                                memoryStreams[i].Position = 0;
-                                int byteLength = memoryStreams[i].Read(srcBuf, 0, srcBuf.Length);
-                                File.WriteAllBytes(folderPath + @"\" + i.ToString("0000") + ".icstk", srcBuf);
-                                LogHelper.WriteLogToFile(string.Format("Saved strokes for Slide {0}, size={1}, byteLength={2}", i.ToString(), memoryStreams[i].Length, byteLength));
-                            }
-                            else
-                            {
-                                File.Delete(folderPath + @"\" + i.ToString("0000") + ".icstk");
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            LogHelper.WriteLogToFile(string.Format("Failed to save strokes for Slide {0}\n{1}", i, ex.ToString()), LogHelper.LogType.Error);
-                            File.Delete(folderPath + @"\" + i.ToString("0000") + ".icstk");
-                        }
-                    }
-                }
-            }
-
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                isPresentationHaveBlackSpace = false;
-
-                if (BtnSwitchTheme.Content.ToString() == "Dark")
-                {
-                    //Light
-                    BtnExit.Foreground = Brushes.Black;
-                    SymbolIconBtnColorBlackContent.Foreground = Brushes.White;
-                    ThemeManager.Current.ApplicationTheme = ApplicationTheme.Light;
-                }
-                else
-                {
-                    //Dark
-                }
-
-                BtnPPTSlideShow.Visibility = Visibility.Visible;
-                BtnPPTSlideShowEnd.Visibility = Visibility.Collapsed;
-                StackPanelPPTControls.Visibility = Visibility.Collapsed;
-                ViewBoxStackPanelMain.Margin = new Thickness(10, 10, 10, 55);
-
-                if (currentMode != 0)
-                {
-                    currentMode = 0;
-                    GridBackgroundCover.Visibility = Visibility.Collapsed;
-
-                    //SaveStrokes();
-                    ClearStrokes(true);
-                    //RestoreStrokes(true);
-
-                    if (BtnSwitchTheme.Content.ToString() == "Light")
-                    {
-                        BtnSwitch.Content = "Board";
-                    }
-                    else
-                    {
-                        BtnSwitch.Content = "Board";
-                    }
-                    StackPanelPPTButtons.Visibility = Visibility.Visible;
-                }
-                //if (GridBackgroundCover.Visibility == Visibility.Visible)
-                //{
-                //    SaveStrokes();
-                //}
-
-
-                ClearStrokes(true);
-
-                if (Main_Grid.Background != Brushes.Transparent)
-                {
-                    BtnHideInkCanvas_Click(BtnHideInkCanvas, null);
-                }
-
-                if (pointDesktop != new Point(-1, -1))
-                {
-                    SetFloatingBarPosition(pointDesktop.X, pointDesktop.Y);
-                }
-            });
-        }
-
-        int previousSlideID = 0;
-        MemoryStream[] memoryStreams = new MemoryStream[200];
-
-        private void PptApplication_SlideShowNextSlide(SlideShowWindow Wn)
-        {
-            LogHelper.WriteLogToFile(string.Format("PowerPoint Next Slide (Slide {0})", Wn.View.CurrentShowPosition), LogHelper.LogType.Event);
-            if (Wn.View.CurrentShowPosition != previousSlideID)
-            {
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    MemoryStream ms = new MemoryStream();
-                    inkCanvas.Strokes.Save(ms);
-                    ms.Position = 0;
-                    if (previousSlideID >= 0 && previousSlideID < memoryStreams.Length)
-                        memoryStreams[previousSlideID] = ms;
-
-                    if (inkCanvas.Strokes.Count > Settings.Automation.MinimumAutomationStrokeNumber && Settings.PowerPointSettings.IsAutoSaveScreenShotInPowerPoint && !_isPptClickingBtnTurned)
-                        SaveScreenShot(true, Wn.Presentation.Name + "/" + Wn.View.CurrentShowPosition);
-                    _isPptClickingBtnTurned = false;
-
-                    ClearStrokes(true);
-                    timeMachine.ClearStrokeHistory();
-
-                    try
-                    {
-                        if (Wn.View.CurrentShowPosition >= 0 && Wn.View.CurrentShowPosition < memoryStreams.Length && memoryStreams[Wn.View.CurrentShowPosition] != null && memoryStreams[Wn.View.CurrentShowPosition].Length > 0)
-                        {
-                            inkCanvas.Strokes.Add(new StrokeCollection(memoryStreams[Wn.View.CurrentShowPosition]));
-                        }
-                        currentShowPosition = Wn.View.CurrentShowPosition;
-                    }
-                    catch
-                    { }
-
-                    PptNavigationTextBlock.Text = $"{Wn.View.CurrentShowPosition}/{Wn.Presentation.Slides.Count}";
-                });
-                previousSlideID = Wn.View.CurrentShowPosition;
-
-            }
-        }
-
-        private bool _isPptClickingBtnTurned = false;
-
-        private void BtnPPTSlidesUp_Click(object sender, RoutedEventArgs e)
-        {
-            if (currentMode == 1)
-            {
-                GridBackgroundCover.Visibility = Visibility.Collapsed;
-                currentMode = 0;
-            }
-
-            _isPptClickingBtnTurned = true;
-            if (inkCanvas.Strokes.Count > Settings.Automation.MinimumAutomationStrokeNumber &&
-                Settings.PowerPointSettings.IsAutoSaveScreenShotInPowerPoint)
-                SaveScreenShot(true, pptApplication.SlideShowWindows[1].Presentation.Name + "/" + pptApplication.SlideShowWindows[1].View.CurrentShowPosition);
-            try
-            {
-                new Thread(new ThreadStart(() =>
-                {
-                    pptApplication.SlideShowWindows[1].Activate();
-                    pptApplication.SlideShowWindows[1].View.Previous();
-                })).Start();
-            }
-            catch
-            {
-                //BtnCheckPPT.Visibility = Visibility.Visible;
-                StackPanelPPTControls.Visibility = Visibility.Collapsed;
-            }
-        }
-
-        private void BtnPPTSlidesDown_Click(object sender, RoutedEventArgs e)
-        {
-            if (currentMode == 1)
-            {
-                GridBackgroundCover.Visibility = Visibility.Collapsed;
-                currentMode = 0;
-            }
-            _isPptClickingBtnTurned = true;
-            if (inkCanvas.Strokes.Count > Settings.Automation.MinimumAutomationStrokeNumber &&
-                Settings.PowerPointSettings.IsAutoSaveScreenShotInPowerPoint)
-                SaveScreenShot(true, pptApplication.SlideShowWindows[1].Presentation.Name + "/" + pptApplication.SlideShowWindows[1].View.CurrentShowPosition);
-            try
-            {
-                new Thread(new ThreadStart(() =>
-                {
-                    pptApplication.SlideShowWindows[1].Activate();
-                    pptApplication.SlideShowWindows[1].View.Next();
-                })).Start();
-            }
-            catch
-            {
-                StackPanelPPTControls.Visibility = Visibility.Collapsed;
-            }
-        }
-
-
-        private async void PPTNavigationBtn_Click(object sender, MouseButtonEventArgs e)
-        {
-            Main_Grid.Background = new SolidColorBrush(StringToColor("#01FFFFFF"));
-            BtnHideInkCanvas_Click(sender, e);
-            pptApplication.SlideShowWindows[1].SlideNavigation.Visible = true;
-            // Center control
-            if (BtnPPTSlideShowEnd.Visibility == Visibility.Visible)
-            {
-                if (ViewboxFloatingBar.Margin == new Thickness((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60, -2000, -200))
-                {
-                    await Task.Delay(100);
-                    SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
-                }
-            }
-        }
-
-        private void BtnPPTSlideShow_Click(object sender, RoutedEventArgs e)
-        {
-            new Thread(new ThreadStart(() =>
-            {
-                try
-                {
-                    presentation.SlideShowSettings.Run();
-                }
-                catch { }
-            })).Start();
-        }
-
-        private void BtnPPTSlideShowEnd_Click(object sender, RoutedEventArgs e)
-        {
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                try
-                {
-                    MemoryStream ms = new MemoryStream();
-                    inkCanvas.Strokes.Save(ms);
-                    ms.Position = 0;
-                    memoryStreams[pptApplication.SlideShowWindows[1].View.CurrentShowPosition] = ms;
-                    timeMachine.ClearStrokeHistory();
-                    IsNotifyPreviousPageWindowShown = false;
-                }
-                catch { }
-            });
-            new Thread(new ThreadStart(() =>
-            {
-                try
-                {
-                    pptApplication.SlideShowWindows[1].View.Exit();
-                }
-                catch { }
-            })).Start();
-        }
-
-        #endregion
-
         #region Settings
 
         #region Behavior
@@ -3914,7 +3229,7 @@ namespace ScreenInkMaster
                     Padding = new Thickness(0),
                     BorderThickness = new Thickness(2),
                     FontFamily = new FontFamily("Microsoft YaHei UI"),
-                    ToolTip = style.Name + " — " + style.Description
+                    ToolTip = style.Name + " â€” " + style.Description
                 };
                 button.Click += PenCursorGalleryItem_Click;
 
@@ -4170,7 +3485,7 @@ namespace ScreenInkMaster
                     Padding = new Thickness(0),
                     BorderThickness = new Thickness(2),
                     FontFamily = new FontFamily("Microsoft YaHei UI"),
-                    ToolTip = pen.Name + " — " + pen.Description
+                    ToolTip = pen.Name + " â€” " + pen.Description
                 };
                 button.Click += EffectPenGalleryItem_Click;
 
@@ -5095,6 +4410,11 @@ namespace ScreenInkMaster
         private void HyperlinkSource_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("https://github.com/rishu856085/Screen-Ink-Master");
+        }
+
+        private void BtnViewOpenSourceNotices_Click(object sender, RoutedEventArgs e)
+        {
+            new OpenSourceNoticesWindow { Owner = this }.ShowDialog();
         }
 
         #endregion
@@ -7381,7 +6701,7 @@ namespace ScreenInkMaster
                         inkCanvas.Strokes.Add(strokes);
                     }
                     break;
-                case 26: // Triangle (isosceles) — top-center to bottom-left to bottom-right
+                case 26: // Triangle (isosceles) â€” top-center to bottom-left to bottom-right
                     _currentCommitType = CommitReason.ShapeDrawing;
                     pointList = new List<System.Windows.Point>{
                         new System.Windows.Point((iniP.X + endP.X) / 2, iniP.Y),
@@ -7402,7 +6722,7 @@ namespace ScreenInkMaster
                     lastTempStroke = stroke;
                     inkCanvas.Strokes.Add(stroke);
                     break;
-                case 27: // Right Triangle — right angle at bottom-left
+                case 27: // Right Triangle â€” right angle at bottom-left
                     _currentCommitType = CommitReason.ShapeDrawing;
                     pointList = new List<System.Windows.Point>{
                         new System.Windows.Point(iniP.X, iniP.Y),
@@ -7838,7 +7158,7 @@ namespace ScreenInkMaster
                 }
                 else
                 {
-                    // Cuboid complete — auto-select it for drag/move/resize
+                    // Cuboid complete â€” auto-select it for drag/move/resize
                     if (_currentCommitType == CommitReason.ShapeDrawing)
                     {
                         if (CuboidStrokeCollection == null) CuboidStrokeCollection = new StrokeCollection();
@@ -7880,7 +7200,7 @@ namespace ScreenInkMaster
                             inkCanvas.Strokes.Remove(drawMultiStepShapeSpecialStrokeCollection);
                         }
                     }
-                    // Hyperbola complete — auto-select it for drag/move/resize
+                    // Hyperbola complete â€” auto-select it for drag/move/resize
                     drawMultiStepShapeCurrentStep = 0;
                     SelectShapeStrokes(lastTempStrokeCollection);
                 }
@@ -8194,353 +7514,6 @@ namespace ScreenInkMaster
                 // and shape recognition / pressure simulation are skipped for it.
                 if (TryApplyEffectPenToStroke(e.Stroke)) return;
 
-                if (Settings.InkToShape.IsInkToShapeEnabled && InkRecognizeHelper.IsAvailable)
-                {
-                    void InkToShapeProcess()
-                    {
-                        try
-                        {
-                            newStrokes.Add(e.Stroke);
-                            if (newStrokes.Count > 4) newStrokes.RemoveAt(0);
-                            for (int i = 0; i < newStrokes.Count; i++)
-                            {
-                                if (!inkCanvas.Strokes.Contains(newStrokes[i])) newStrokes.RemoveAt(i--);
-                            }
-                            for (int i = 0; i < circles.Count; i++)
-                            {
-                                if (!inkCanvas.Strokes.Contains(circles[i].Stroke)) circles.RemoveAt(i);
-                            }
-                            var strokeReco = new StrokeCollection();
-                            var result = InkRecognizeHelper.RecognizeShape(newStrokes);
-                            for (int i = newStrokes.Count - 1; i >= 0; i--)
-                            {
-                                strokeReco.Add(newStrokes[i]);
-                                var newResult = InkRecognizeHelper.RecognizeShape(strokeReco);
-                                if (newResult.InkDrawingNode.GetShapeName() == "Circle" || newResult.InkDrawingNode.GetShapeName() == "Ellipse")
-                                {
-                                    result = newResult;
-                                    break;
-                                }
-                                //Label.Visibility = Visibility.Visible;
-                                Label.Content = circles.Count.ToString() + "\n" + newResult.InkDrawingNode.GetShapeName();
-                            }
-                            if (result.InkDrawingNode.GetShapeName() == "Circle")
-                            {
-                                var shape = result.InkDrawingNode.GetShape();
-                                if (shape.Width > 75)
-                                {
-                                    foreach (Circle circle in circles)
-                                    {
-                                        //Check if drawing concentric circles
-                                        if (Math.Abs(result.Centroid.X - circle.Centroid.X) / shape.Width < 0.12 &&
-                                            Math.Abs(result.Centroid.Y - circle.Centroid.Y) / shape.Width < 0.12)
-                                        {
-                                            result.Centroid = circle.Centroid;
-                                            break;
-                                        }
-                                        else
-                                        {
-                                            double d = (result.Centroid.X - circle.Centroid.X) * (result.Centroid.X - circle.Centroid.X) +
-                                               (result.Centroid.Y - circle.Centroid.Y) * (result.Centroid.Y - circle.Centroid.Y);
-                                            d = Math.Sqrt(d);
-                                            //Check if drawing externally tangent circle
-                                            double x = shape.Width / 2.0 + circle.R - d;
-                                            if (Math.Abs(x) / shape.Width < 0.1)
-                                            {
-                                                double sinTheta = (result.Centroid.Y - circle.Centroid.Y) / d;
-                                                double cosTheta = (result.Centroid.X - circle.Centroid.X) / d;
-                                                double newX = result.Centroid.X + x * cosTheta;
-                                                double newY = result.Centroid.Y + x * sinTheta;
-                                                result.Centroid = new Point(newX, newY);
-                                            }
-                                            //Check if drawing externally tangent circle
-                                            x = Math.Abs(circle.R - shape.Width / 2.0) - d;
-                                            if (Math.Abs(x) / shape.Width < 0.1)
-                                            {
-                                                double sinTheta = (result.Centroid.Y - circle.Centroid.Y) / d;
-                                                double cosTheta = (result.Centroid.X - circle.Centroid.X) / d;
-                                                double newX = result.Centroid.X + x * cosTheta;
-                                                double newY = result.Centroid.Y + x * sinTheta;
-                                                result.Centroid = new Point(newX, newY);
-                                            }
-                                        }
-                                    }
-
-                                    Point iniP = new Point(result.Centroid.X - shape.Width / 2, result.Centroid.Y - shape.Height / 2);
-                                    Point endP = new Point(result.Centroid.X + shape.Width / 2, result.Centroid.Y + shape.Height / 2);
-                                    var pointList = GenerateEllipseGeometry(iniP, endP);
-                                    var point = new StylusPointCollection(pointList);
-                                    var stroke = new Stroke(point)
-                                    {
-                                        DrawingAttributes = GetShapeDrawingAttributes()
-                                    };
-                                    circles.Add(new Circle(result.Centroid, shape.Width / 2.0, stroke));
-                                    SetNewBackupOfStroke();
-                                    _currentCommitType = CommitReason.ShapeRecognition;
-                                    inkCanvas.Strokes.Remove(result.InkDrawingNode.Strokes);
-                                    inkCanvas.Strokes.Add(stroke);
-                                    _currentCommitType = CommitReason.UserInput;
-                                    newStrokes = new StrokeCollection();
-                                }
-                            }
-                            else if (result.InkDrawingNode.GetShapeName().Contains("Ellipse"))
-                            {
-                                var shape = result.InkDrawingNode.GetShape();
-                                //var shape1 = result.InkDrawingNode.GetShape();
-                                //shape1.Fill = Brushes.Gray;
-                                //Canvas.Children.Add(shape1);
-                                var p = result.InkDrawingNode.HotPoints;
-                                double a = GetDistance(p[0], p[2]) / 2; //Semi-major axis
-                                double b = GetDistance(p[1], p[3]) / 2; //Semi-minor axis
-                                if (a < b)
-                                {
-                                    double t = a;
-                                    a = b;
-                                    b = t;
-                                }
-
-                                result.Centroid = new Point((p[0].X + p[2].X) / 2, (p[0].Y + p[2].Y) / 2);
-                                bool needRotation = true;
-
-                                if (shape.Width > 75 || shape.Height > 75 && p.Count == 4)
-                                {
-                                    Point iniP = new Point(result.Centroid.X - shape.Width / 2, result.Centroid.Y - shape.Height / 2);
-                                    Point endP = new Point(result.Centroid.X + shape.Width / 2, result.Centroid.Y + shape.Height / 2);
-
-                                    foreach (Circle circle in circles)
-                                    {
-                                        //Check if drawing concentric ellipses
-                                        if (Math.Abs(result.Centroid.X - circle.Centroid.X) / a < 0.2 &&
-                                            Math.Abs(result.Centroid.Y - circle.Centroid.Y) / a < 0.2)
-                                        {
-                                            result.Centroid = circle.Centroid;
-                                            iniP = new Point(result.Centroid.X - shape.Width / 2, result.Centroid.Y - shape.Height / 2);
-                                            endP = new Point(result.Centroid.X + shape.Width / 2, result.Centroid.Y + shape.Height / 2);
-
-                                            //Then check if tangent to circle
-                                            if (Math.Abs(a - circle.R) / a < 0.2)
-                                            {
-                                                if (shape.Width >= shape.Height)
-                                                {
-                                                    iniP.X = result.Centroid.X - circle.R;
-                                                    endP.X = result.Centroid.X + circle.R;
-                                                    iniP.Y = result.Centroid.Y - b;
-                                                    endP.Y = result.Centroid.Y + b;
-                                                }
-                                                else
-                                                {
-                                                    iniP.Y = result.Centroid.Y - circle.R;
-                                                    endP.Y = result.Centroid.Y + circle.R;
-                                                    iniP.X = result.Centroid.X - a;
-                                                    endP.X = result.Centroid.X + a;
-                                                }
-                                            }
-                                            break;
-                                        }
-                                        else if (Math.Abs(result.Centroid.X - circle.Centroid.X) / a < 0.2)
-                                        {
-                                            double sinTheta = Math.Abs(circle.Centroid.Y - result.Centroid.Y) / circle.R;
-                                            double cosTheta = Math.Sqrt(1 - sinTheta * sinTheta);
-                                            double newA = circle.R * cosTheta;
-                                            if (circle.R * sinTheta / circle.R < 0.9 && a / b > 2 && Math.Abs(newA - a) / newA < 0.3)
-                                            {
-                                                iniP.X = circle.Centroid.X - newA;
-                                                endP.X = circle.Centroid.X + newA;
-                                                iniP.Y = result.Centroid.Y - newA / 5;
-                                                endP.Y = result.Centroid.Y + newA / 5;
-
-                                                double topB = endP.Y - iniP.Y;
-
-                                                SetNewBackupOfStroke();
-                                                _currentCommitType = CommitReason.ShapeRecognition;
-                                                inkCanvas.Strokes.Remove(result.InkDrawingNode.Strokes);
-                                                newStrokes = new StrokeCollection();
-
-                                                var _pointList = GenerateEllipseGeometry(iniP, endP, false, true);
-                                                var _point = new StylusPointCollection(_pointList);
-                                                var _stroke = new Stroke(_point)
-                                                {
-                                                    DrawingAttributes = GetShapeDrawingAttributes()
-                                                };
-                                                var _dashedLineStroke = GenerateDashedLineEllipseStrokeCollection(iniP, endP, true, false);
-                                                StrokeCollection strokes = new StrokeCollection()
-                                                {
-                                                    _stroke,
-                                                    _dashedLineStroke
-                                                };
-                                                inkCanvas.Strokes.Add(strokes);
-                                                _currentCommitType = CommitReason.UserInput;
-                                                return;
-                                            }
-                                        }
-                                        else if (Math.Abs(result.Centroid.Y - circle.Centroid.Y) / a < 0.2)
-                                        {
-                                            double cosTheta = Math.Abs(circle.Centroid.X - result.Centroid.X) / circle.R;
-                                            double sinTheta = Math.Sqrt(1 - cosTheta * cosTheta);
-                                            double newA = circle.R * sinTheta;
-                                            if (circle.R * sinTheta / circle.R < 0.9 && a / b > 2 && Math.Abs(newA - a) / newA < 0.3)
-                                            {
-                                                iniP.X = result.Centroid.X - newA / 5;
-                                                endP.X = result.Centroid.X + newA / 5;
-                                                iniP.Y = circle.Centroid.Y - newA;
-                                                endP.Y = circle.Centroid.Y + newA;
-                                                needRotation = false;
-                                            }
-                                        }
-                                    }
-
-                                    //Correct vertical and horizontal alignment
-                                    var newPoints = FixPointsDirection(p[0], p[2]);
-                                    p[0] = newPoints[0];
-                                    p[2] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[1], p[3]);
-                                    p[1] = newPoints[0];
-                                    p[3] = newPoints[1];
-
-                                    var pointList = GenerateEllipseGeometry(iniP, endP);
-                                    var point = new StylusPointCollection(pointList);
-                                    var stroke = new Stroke(point)
-                                    {
-                                        DrawingAttributes = GetShapeDrawingAttributes()
-                                    };
-
-                                    // "Straighten to 0" keeps the ellipse axis aligned.
-                                    if (Settings.InkToShape.IsUprightRecognizedShape) needRotation = false;
-
-                                    if (needRotation)
-                                    {
-                                        Matrix m = new Matrix();
-                                        FrameworkElement fe = e.Source as FrameworkElement;
-                                        double tanTheta = (p[2].Y - p[0].Y) / (p[2].X - p[0].X);
-                                        double theta = Math.Atan(tanTheta);
-                                        m.RotateAt(theta * 180.0 / Math.PI, result.Centroid.X, result.Centroid.Y);
-                                        stroke.Transform(m, false);
-                                    }
-
-                                    SetNewBackupOfStroke();
-                                    _currentCommitType = CommitReason.ShapeRecognition;
-                                    inkCanvas.Strokes.Remove(result.InkDrawingNode.Strokes);
-                                    inkCanvas.Strokes.Add(stroke);
-                                    _currentCommitType = CommitReason.UserInput;
-                                    GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
-                                    newStrokes = new StrokeCollection();
-                                }
-                            }
-                            else if (result.InkDrawingNode.GetShapeName().Contains("Triangle"))
-                            {
-                                var shape = result.InkDrawingNode.GetShape();
-                                var p = result.InkDrawingNode.HotPoints;
-                                if ((Math.Max(Math.Max(p[0].X, p[1].X), p[2].X) - Math.Min(Math.Min(p[0].X, p[1].X), p[2].X) >= 100 ||
-                                    Math.Max(Math.Max(p[0].Y, p[1].Y), p[2].Y) - Math.Min(Math.Min(p[0].Y, p[1].Y), p[2].Y) >= 100) && result.InkDrawingNode.HotPoints.Count == 3)
-                                {
-                                    //Correct vertical and horizontal alignment
-                                    var newPoints = FixPointsDirection(p[0], p[1]);
-                                    p[0] = newPoints[0];
-                                    p[1] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[0], p[2]);
-                                    p[0] = newPoints[0];
-                                    p[2] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[1], p[2]);
-                                    p[1] = newPoints[0];
-                                    p[2] = newPoints[1];
-
-                                    var pointList = p.ToList();
-                                    //pointList.Add(p[0]);
-                                    if (Settings.InkToShape.IsUprightRecognizedShape)
-                                    {
-                                        pointList = GeometricInkRecognizer.AlignFlattestEdgeToHorizontal(pointList);
-                                    }
-                                    var point = new StylusPointCollection(pointList);
-                                    var stroke = new Stroke(GenerateFakePressureTriangle(point))
-                                    {
-                                        DrawingAttributes = GetShapeDrawingAttributes()
-                                    };
-                                    SetNewBackupOfStroke();
-                                    _currentCommitType = CommitReason.ShapeRecognition;
-                                    inkCanvas.Strokes.Remove(result.InkDrawingNode.Strokes);
-                                    inkCanvas.Strokes.Add(stroke);
-                                    _currentCommitType = CommitReason.UserInput;
-                                    GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
-                                    newStrokes = new StrokeCollection();
-                                }
-                            }
-                            else if (result.InkDrawingNode.GetShapeName().Contains("Rectangle") ||
-                                     result.InkDrawingNode.GetShapeName().Contains("Diamond") ||
-                                     result.InkDrawingNode.GetShapeName().Contains("Parallelogram") ||
-                                     result.InkDrawingNode.GetShapeName().Contains("Square"))
-                            {
-                                var shape = result.InkDrawingNode.GetShape();
-                                var p = result.InkDrawingNode.HotPoints;
-                                if ((Math.Max(Math.Max(Math.Max(p[0].X, p[1].X), p[2].X), p[3].X) - Math.Min(Math.Min(Math.Min(p[0].X, p[1].X), p[2].X), p[3].X) >= 100 ||
-                                    Math.Max(Math.Max(Math.Max(p[0].Y, p[1].Y), p[2].Y), p[3].Y) - Math.Min(Math.Min(Math.Min(p[0].Y, p[1].Y), p[2].Y), p[3].Y) >= 100) && result.InkDrawingNode.HotPoints.Count == 4)
-                                {
-                                    //Correct vertical and horizontal alignment
-                                    var newPoints = FixPointsDirection(p[0], p[1]);
-                                    p[0] = newPoints[0];
-                                    p[1] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[1], p[2]);
-                                    p[1] = newPoints[0];
-                                    p[2] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[2], p[3]);
-                                    p[2] = newPoints[0];
-                                    p[3] = newPoints[1];
-                                    newPoints = FixPointsDirection(p[3], p[0]);
-                                    p[3] = newPoints[0];
-                                    p[0] = newPoints[1];
-
-                                    var pointList = p.ToList();
-                                    if (Settings.InkToShape.IsUprightRecognizedShape)
-                                    {
-                                        string shapeName = result.InkDrawingNode.GetShapeName();
-                                        if (shapeName.Contains("Rectangle") || shapeName.Contains("Square"))
-                                        {
-                                            // A real rectangle: rebuild it perfectly axis aligned.
-                                            pointList = GeometricInkRecognizer.MakeAxisAlignedRectangle(
-                                                pointList, shapeName.Contains("Square"));
-                                        }
-                                        else
-                                        {
-                                            // Diamond or parallelogram: only take the tilt out.
-                                            pointList = GeometricInkRecognizer.MakeUpright(pointList);
-                                        }
-                                    }
-                                    pointList.Add(pointList[0]);
-                                    var point = new StylusPointCollection(pointList);
-                                    var stroke = new Stroke(GenerateFakePressureRectangle(point))
-                                    {
-                                        DrawingAttributes = GetShapeDrawingAttributes()
-                                    };
-                                    SetNewBackupOfStroke();
-                                    _currentCommitType = CommitReason.ShapeRecognition;
-                                    inkCanvas.Strokes.Remove(result.InkDrawingNode.Strokes);
-                                    inkCanvas.Strokes.Add(stroke);
-                                    _currentCommitType = CommitReason.UserInput;
-                                    GridInkCanvasSelectionCover.Visibility = Visibility.Collapsed;
-                                    newStrokes = new StrokeCollection();
-                                }
-                            }
-                        }
-                        catch { }
-                    }
-
-                    var strokesBeforeRecognition = new HashSet<Stroke>(inkCanvas.Strokes);
-                    InkToShapeProcess();
-
-                    if (!inkCanvas.Strokes.Contains(e.Stroke))
-                    {
-                        // The analyzer replaced the freehand stroke with a clean shape.
-                        var recognized = new StrokeCollection();
-                        foreach (Stroke s in inkCanvas.Strokes)
-                        {
-                            if (!strokesBeforeRecognition.Contains(s)) recognized.Add(s);
-                        }
-                        if (recognized.Count > 0 && Settings.InkToShape.IsAutoSelectRecognizedShape)
-                        {
-                            SelectShapeStrokesWhenInputIdle(recognized);
-                        }
-                        return;
-                    }
-                }
 
                 if (Settings.InkToShape.IsInkToShapeEnabled && TryGeometricInkToShape(e.Stroke)) return;
 
@@ -8771,9 +7744,7 @@ namespace ScreenInkMaster
         }
 
         /// <summary>
-        /// Managed recognition pass. It straightens long freehand lines (something the
-        /// InkAnalyzer never reports) and, when the native analyzer is not usable, also
-        /// converts closed strokes into clean ellipses, triangles and quadrilaterals.
+        /// Managed shape recognition for lines, triangles, quadrilaterals, and ellipses.
         /// </summary>
         private bool TryGeometricInkToShape(Stroke stroke)
         {
@@ -8781,9 +7752,8 @@ namespace ScreenInkMaster
 
             try
             {
-                bool includeClosedShapes = !InkRecognizeHelper.IsAvailable;
                 GeometricShapeResult result = GeometricInkRecognizer.Recognize(
-                    stroke, includeClosedShapes, Settings.InkToShape.IsUprightRecognizedShape);
+                    stroke, includeClosedShapes: true, Settings.InkToShape.IsUprightRecognizedShape);
 
                 if (result.Kind == GeometricShapeKind.None) return false;
                 if (result.Kind == GeometricShapeKind.Line && !Settings.InkToShape.IsLineStraightenEnabled) return false;

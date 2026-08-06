@@ -8,217 +8,21 @@ using System.Windows.Media;
 
 namespace ScreenInkMaster.Helpers
 {
-    public class InkRecognizeHelper
-    {
-        private static bool? _isAvailable;
-
-        /// <summary>
-        /// The InkAnalyzer behind <see cref="RecognizeShape"/> is backed by a 32 bit only
-        /// native library. Probe it once so the caller can silently fall back to the
-        /// managed <see cref="GeometricInkRecognizer"/> instead of losing recognition.
-        /// </summary>
-        public static bool IsAvailable
-        {
-            get
-            {
-                if (_isAvailable == null)
-                {
-                    if (Environment.Is64BitProcess)
-                    {
-                        _isAvailable = false;
-                    }
-                    else
-                    {
-                        try
-                        {
-                            var probe = new InkAnalyzer();
-                            probe.Dispose();
-                            _isAvailable = true;
-                        }
-                        catch
-                        {
-                            _isAvailable = false;
-                        }
-                    }
-                }
-                return _isAvailable.Value;
-            }
-        }
-
-        //Recognize shapes
-        public static ShapeRecognizeResult RecognizeShape(StrokeCollection strokes)
-        {
-            if (strokes == null || strokes.Count == 0)
-                return default;
-
-            var analyzer = new InkAnalyzer();
-            analyzer.AddStrokes(strokes);
-            analyzer.SetStrokesType(strokes, System.Windows.Ink.StrokeType.Drawing);
-
-            AnalysisAlternate analysisAlternate = null;
-            int strokesCount = strokes.Count;
-            var sfsaf = analyzer.Analyze();
-            if (sfsaf.Successful)
-            {
-                var alternates = analyzer.GetAlternates();
-                if (alternates.Count > 0)
-                {
-                    while ((!alternates[0].Strokes.Contains(strokes.Last()) ||
-                        !IsContainShapeType(((InkDrawingNode)alternates[0].AlternateNodes[0]).GetShapeName()))
-                        && strokesCount >= 2)
-                    {
-                        analyzer.RemoveStroke(strokes[strokes.Count - strokesCount]);
-                        strokesCount--;
-                        sfsaf = analyzer.Analyze();
-                        if (sfsaf.Successful)
-                        {
-                            alternates = analyzer.GetAlternates();
-                        }
-                    }
-                    analysisAlternate = alternates[0];
-                }
-            }
-
-            analyzer.Dispose();
-
-            if (analysisAlternate != null && analysisAlternate.AlternateNodes.Count > 0)
-            {
-                var node = analysisAlternate.AlternateNodes[0] as InkDrawingNode;
-                return new ShapeRecognizeResult(node.Centroid, node.HotPoints, analysisAlternate, node);
-            }
-
-            return default;
-        }
-
-        public static bool IsContainShapeType(string name)
-        {
-            if (name.Contains("Triangle") || name.Contains("Circle") ||
-                name.Contains("Rectangle") || name.Contains("Diamond") ||
-                name.Contains("Parallelogram") || name.Contains("Square")
-                || name.Contains("Ellipse"))
-            {
-                return true;
-            }
-            return false;
-        }
-    }
-
-    //Recognizer implementation
-
-    public enum RecognizeLanguage
-    {
-        SimplifiedChinese = 0x0804,
-        TraditionalChinese = 0x7c03,
-        English = 0x0809
-    }
-
-    public class ShapeRecognizeResult
-    {
-        public ShapeRecognizeResult(Point centroid, PointCollection hotPoints, AnalysisAlternate analysisAlternate, InkDrawingNode node)
-        {
-            Centroid = centroid;
-            HotPoints = hotPoints;
-            AnalysisAlternate = analysisAlternate;
-            InkDrawingNode = node;
-        }
-
-        public AnalysisAlternate AnalysisAlternate { get; }
-
-        public Point Centroid { get; set; }
-
-        public PointCollection HotPoints { get; }
-
-        public InkDrawingNode InkDrawingNode { get; }
-    }
-
     /// <summary>
-    /// Shape recognition class
+    /// Managed-only shape recognition entry point for Screen Ink Master.
     /// </summary>
-    //public class ShapeRecogniser
-    //{
-    //    public InkAnalyzer _inkAnalyzer = null;
+    public static class InkRecognizeHelper
+    {
+        public static bool IsAvailable => true;
 
-    //    private ShapeRecogniser()
-    //    {
-    //        this._inkAnalyzer = new InkAnalyzer
-    //        {
-    //            AnalysisModes = AnalysisModes.AutomaticReconciliationEnabled
-    //        };
-    //    }
-
-    //    /// <summary>
-    //    /// Return shape name string from stroke collection
-    //    /// </summary>
-    //    /// <param name="strokeCollection"></param>
-    //    /// <returns></returns>
-    //    public InkDrawingNode Recognition(StrokeCollection strokeCollection)
-    //    {
-    //        if (strokeCollection == null)
-    //        {
-    //            //MessageBox.Show("dddddd");
-    //            return null;
-    //        }
-
-    //        InkDrawingNode result = null;
-    //        try
-    //        {
-    //            this._inkAnalyzer.AddStrokes(strokeCollection);
-    //            if (this._inkAnalyzer.Analyze().Successful)
-    //            {
-    //                result = _internalAnalyzer(this._inkAnalyzer);
-    //                this._inkAnalyzer.RemoveStrokes(strokeCollection);
-    //            }
-    //        }
-    //        catch (System.Exception ex)
-    //        {
-    //            //result = ex.Message;
-    //            System.Diagnostics.Debug.WriteLine(ex.Message);
-    //        }
-
-    //        return result;
-    //    }
-
-    //    /// <summary>
-    //    /// Analyze strokes and return corresponding shape string
-    //    /// Generate the corresponding Shape based on the returned string
-    //    /// </summary>
-    //    /// <param name="ink"></param>
-    //    /// <returns></returns>
-    //    private InkDrawingNode _internalAnalyzer(InkAnalyzer ink)
-    //    {
-    //        try
-    //        {
-    //            ContextNodeCollection nodecollections = ink.FindNodesOfType(ContextNodeType.InkDrawing);
-    //            foreach (ContextNode node in nodecollections)
-    //            {
-    //                InkDrawingNode drawingNode = node as InkDrawingNode;
-    //                if (drawingNode != null)
-    //                {
-    //                    return drawingNode;//.GetShapeName();
-    //                }
-    //            }
-    //        }
-    //        catch (System.Exception ex)
-    //        {
-    //            System.Diagnostics.Debug.WriteLine(ex.Message);
-    //        }
-
-    //        return null;
-    //    }
-
-
-    //    private static ShapeRecogniser instance = null;
-    //    public static ShapeRecogniser Instance
-    //    {
-    //        get
-    //        {
-    //            return instance == null ? (instance = new ShapeRecogniser()) : instance;
-    //        }
-    //    }
-    //}
-
-
-    //Used to auto-control position of other shapes relative to circle
+        public static GeometricShapeResult RecognizeShape(Stroke stroke, bool upright = false)
+        {
+            return GeometricInkRecognizer.Recognize(
+                stroke,
+                includeClosedShapes: true,
+                upright: upright);
+        }
+    }
 
     public class Circle
     {
@@ -266,10 +70,7 @@ namespace ScreenInkMaster.Helpers
     }
 
     /// <summary>
-    /// Fully managed geometric recognizer. It handles the cases the InkAnalyzer cannot
-    /// (straight lines) and acts as a fallback when the native analyzer is unavailable.
-    /// Everything it returns is already regularized: right angles are square, equal sides
-    /// are made equal and almost horizontal / vertical / 45 degree edges are snapped.
+    /// Fully managed geometric recognizer for lines, triangles, quadrilaterals, and ellipses.
     /// </summary>
     public static class GeometricInkRecognizer
     {
@@ -283,11 +84,6 @@ namespace ScreenInkMaster.Helpers
         private const double EllipseFitTolerance = 0.10;
         private const double AngleSnapDegrees = 6.0;
 
-        /// <summary>
-        /// Removes the tilt of a polygon so it ends up sitting at 0 degrees.
-        /// The tilt is the length weighted circular mean of all edge angles folded into
-        /// -45..45 degrees, so a rectangle drawn 7 degrees off comes out perfectly straight.
-        /// </summary>
         public static List<Point> MakeUpright(IList<Point> corners)
         {
             if (corners == null || corners.Count < 3) return corners == null ? null : new List<Point>(corners);
@@ -299,9 +95,7 @@ namespace ScreenInkMaster.Helpers
                 double length = Distance(a, b);
                 if (length < 1e-6) continue;
                 double angle = Math.Atan2(b.Y - a.Y, b.X - a.X) * 180 / Math.PI;
-                double folded = angle - Math.Round(angle / 90) * 90; // -45..45
-                // Multiplying by 4 makes the 90 degree periodicity a full circle, so the
-                // average does not break down between +44 and -44 degrees.
+                double folded = angle - Math.Round(angle / 90) * 90;
                 sumSin += Math.Sin(folded * 4 * Math.PI / 180) * length;
                 sumCos += Math.Cos(folded * 4 * Math.PI / 180) * length;
             }
@@ -317,10 +111,6 @@ namespace ScreenInkMaster.Helpers
             return result;
         }
 
-        /// <summary>
-        /// Straightens a shape by putting its most horizontal edge exactly on the horizontal.
-        /// This is what a triangle needs: averaging all edges would tilt the base instead.
-        /// </summary>
         public static List<Point> AlignFlattestEdgeToHorizontal(IList<Point> corners)
         {
             if (corners == null || corners.Count < 3) return corners == null ? null : new List<Point>(corners);
@@ -332,7 +122,7 @@ namespace ScreenInkMaster.Helpers
                 Point a = corners[i], b = corners[(i + 1) % corners.Count];
                 if (Distance(a, b) < 1e-6) continue;
                 double angle = Math.Atan2(b.Y - a.Y, b.X - a.X) * 180 / Math.PI;
-                double folded = angle - Math.Round(angle / 180) * 180; // -90..90
+                double folded = angle - Math.Round(angle / 180) * 180;
                 if (Math.Abs(folded) < best)
                 {
                     best = Math.Abs(folded);
@@ -350,7 +140,6 @@ namespace ScreenInkMaster.Helpers
             return result;
         }
 
-        /// <summary>Turns four corners into a perfectly axis aligned rectangle.</summary>
         public static List<Point> MakeAxisAlignedRectangle(IList<Point> corners, bool forceSquare)
         {
             List<Point> upright = MakeUpright(corners);
@@ -419,8 +208,6 @@ namespace ScreenInkMaster.Helpers
             return none;
         }
 
-        #region Shape fitting
-
         private static GeometricShapeResult TryEllipse(List<Point> points, Rect bounds)
         {
             double cx = bounds.X + bounds.Width / 2;
@@ -469,7 +256,6 @@ namespace ScreenInkMaster.Helpers
             List<Point> shape;
             if (longest > 0 && (longest - shortest) / longest <= 0.16)
             {
-                // Near equilateral: rebuild it exactly around the centroid.
                 Point c = Centroid(corners);
                 double radius = (Distance(c, corners[0]) + Distance(c, corners[1]) + Distance(c, corners[2])) / 3;
                 double start = Math.Atan2(corners[0].Y - c.Y, corners[0].X - c.X);
@@ -513,7 +299,6 @@ namespace ScreenInkMaster.Helpers
                 return result;
             }
 
-            // Average both pairs of opposite edges to get a clean orthogonal frame.
             Vector u = (corners[1] - corners[0]) + (corners[2] - corners[3]);
             Vector v = (corners[3] - corners[0]) + (corners[2] - corners[1]);
             if (u.Length < 1e-6 || v.Length < 1e-6)
@@ -532,7 +317,6 @@ namespace ScreenInkMaster.Helpers
 
             double angleDegrees = Math.Atan2(u.Y, u.X) * 180 / Math.PI;
             double snappedAngle = Math.Round(angleDegrees / 90) * 90;
-            // "upright" always straightens the rectangle, otherwise only a small tilt is fixed.
             if (upright || Math.Abs(angleDegrees - snappedAngle) <= AngleSnapDegrees)
             {
                 double rad = snappedAngle * Math.PI / 180;
@@ -565,10 +349,6 @@ namespace ScreenInkMaster.Helpers
             result.Points.Add(center - u * halfU + v * halfV);
             return result;
         }
-
-        #endregion
-
-        #region Geometry helpers
 
         private static List<Point> Simplify(Stroke stroke)
         {
@@ -655,7 +435,6 @@ namespace ScreenInkMaster.Helpers
             return Math.Acos(cos) * 180 / Math.PI;
         }
 
-        /// <summary>Snaps a segment to horizontal, vertical or 45 degrees when it is already close.</summary>
         private static Point[] SnapSegment(Point a, Point b)
         {
             double angle = Math.Atan2(b.Y - a.Y, b.X - a.X) * 180 / Math.PI;
@@ -669,7 +448,6 @@ namespace ScreenInkMaster.Helpers
             return new[] { center - direction * half, center + direction * half };
         }
 
-        /// <summary>Pulls almost horizontal / vertical polygon edges onto the axis.</summary>
         private static void SnapPolygonEdges(List<Point> polygon)
         {
             for (int i = 0; i < polygon.Count; i++)
@@ -698,10 +476,6 @@ namespace ScreenInkMaster.Helpers
             }
         }
 
-        #endregion
-
-        #region Corner detection
-
         private static List<Point> FindCorners(List<Point> points, double diagonal)
         {
             var closed = new List<Point>(points);
@@ -711,7 +485,6 @@ namespace ScreenInkMaster.Helpers
             if (corners.Count > 1 && Distance(corners[0], corners[corners.Count - 1]) < 1e-6)
                 corners.RemoveAt(corners.Count - 1);
 
-            // Merge corners that ended up on top of each other.
             double mergeDistance = diagonal * 0.09;
             bool merged = true;
             while (merged && corners.Count > 3)
@@ -731,7 +504,6 @@ namespace ScreenInkMaster.Helpers
                 }
             }
 
-            // Drop vertices that are practically on a straight edge.
             bool removed = true;
             while (removed && corners.Count > 3)
             {
@@ -751,7 +523,6 @@ namespace ScreenInkMaster.Helpers
             return corners;
         }
 
-        /// <summary>Ramer-Douglas-Peucker polyline reduction.</summary>
         private static List<Point> ReducePolyline(List<Point> points, double epsilon)
         {
             if (points.Count < 3) return new List<Point>(points);
@@ -777,7 +548,5 @@ namespace ScreenInkMaster.Helpers
             left.AddRange(right);
             return left;
         }
-
-        #endregion
     }
 }

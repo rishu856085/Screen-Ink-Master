@@ -14,9 +14,14 @@ The first Microsoft Store release must use:
 - Platform: `x86`
 - Executable: `ScreenInkMaster.exe`
 
-Do not switch the first release to x64 or ARM64. The bundled
-`ScreenInkMaster/IAWinFX.dll` dependency is currently 32-bit-required. An x86
-application runs on normal x64 Windows through Windows compatibility.
+Do not switch the first release to x64 or ARM64. The first Store package remains
+x86 because that is the tested first-release architecture. An x86 application
+runs on normal x64 Windows through WOW64 compatibility.
+
+Step 8 removed legacy Ink Analysis DLLs and unofficial Office interop NuGet
+packages. Shape recognition uses the managed geometric recognizer only. Optional
+PowerPoint integration uses late-bound COM against a locally installed Office
+instance; Office binaries are not distributed with the app.
 
 ## Required software
 
@@ -113,7 +118,7 @@ Launch the locally built x86 executable and separately record results for:
 - laser pointer
 - undo and redo
 - erase and clear
-- shape recognition and managed fallback
+- shape recognition using the managed geometric recognizer
 - floating-toolbar collapse and restore
 - stylus drag-to-scroll
 - settings persistence
@@ -129,7 +134,7 @@ Store packaging is blocked until all of the following are true:
 
 - local Release x86 build and tests pass
 - manual runtime smoke tests are recorded
-- redistribution evidence for bundled DLLs, fonts, icons, and images is
+- redistribution evidence for bundled fonts, icons, images, and third-party notices is
   completed
 - `Screen Ink Master` is reserved by the publisher in Partner Center
 - `ScreenInkMaster.Package` is associated with that reserved product
