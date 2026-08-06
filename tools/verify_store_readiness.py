@@ -591,6 +591,35 @@ manifest = (
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
 
+_target_device_families = re.findall(
+    r'TargetDeviceFamily\s+Name="([^"]+)"',
+    manifest,
+)
+if len(_target_device_families) != 1:
+    errors.append(
+        "Package manifest must declare exactly one TargetDeviceFamily; "
+        f"found {len(_target_device_families)}: {_target_device_families!r}"
+    )
+elif _target_device_families[0] != "Windows.Desktop":
+    errors.append(
+        "Package manifest TargetDeviceFamily must be Windows.Desktop only."
+    )
+
+if 'Name="Windows.Universal"' in manifest:
+    errors.append(
+        "Package manifest must not declare Windows.Universal TargetDeviceFamily."
+    )
+
+if not re.search(
+    r'<TargetDeviceFamily\s+Name="Windows\.Desktop"\s+'
+    r'MinVersion="10\.0\.14393\.0"\s+MaxVersionTested="10\.0\.22621\.0"\s*/>',
+    manifest,
+):
+    errors.append(
+        "Package manifest must declare Windows.Desktop with "
+        'MinVersion="10.0.14393.0" and MaxVersionTested="10.0.22621.0".'
+    )
+
 # =====================================================================
 # Free Microsoft Store release verification
 # =====================================================================
