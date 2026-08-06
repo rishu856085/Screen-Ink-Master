@@ -182,40 +182,20 @@ static checks, unit tests, and desktop compilation for that commit.
 It does not prove local application launch, feature behavior, Store
 association, package generation, WACK, submission, certification, or approval.
 
-## Microsoft Store licensing in development
+## Microsoft Store release model
 
-When built and run as a loose desktop EXE (without Store packaging), Screen Ink
-Master has no package identity. The licensing system detects this condition and
-displays **Development build** status. It does not claim to be Licensed or in a
-Trial. All features remain enabled for development and testing purposes.
+Version 1.0 is a completely free Store release. Loose desktop builds and
+packaged Store builds provide the same feature access. The app does not query
+Microsoft Store licensing APIs, show purchase or trial UI, or block the workspace
+behind a license gate.
 
-### Startup entitlement evaluation
+Store association is used only for package identity and distribution metadata.
+`Package.StoreAssociation.xml` remains local and must not be committed.
 
-The initial entitlement evaluation is **awaited** during window load rather than
-started as a fire-and-forget task. Workspace input is disabled while the license
-state is unknown, and it is re-enabled only when the resulting license snapshot
-grants feature access. This prevents a packaged inactive or expired user from
-interacting with the annotation surface before the license gate appears.
+Associated identity values for version 1.0:
 
-For a loose development build the awaited evaluation resolves to
-`DevelopmentUnpackaged`, which grants feature access, so workspace input becomes
-responsive immediately after the check completes. A loose build never reports
-`Licensed` or `Trial`, and it never shows a license gate.
+- Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
+- Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
+- Store ID: `9NLDWT91GR2K`
 
-Real `Licensed`, `Full-feature trial`, `License required`, and
-`License verification unavailable` states require an associated packaged Store
-build. They cannot be produced or validated from a loose EXE.
-
-Real license and trial validation requires a packaged Store build that has been
-associated with a Partner Center product. The 15-day full-feature trial duration
-is configured in Partner Center, not in the application source code.
-
-To test real licensing behavior:
-
-1. Complete Partner Center association (a later step).
-2. Build an MSIX package via `BUILD_STORE_PACKAGE.ps1`.
-3. Install the package locally or deploy through Store.
-4. Verify trial activation, expiration, purchase, and offline license caching.
-
-The `BUILD_TEST_X86.ps1` script validates the desktop compilation and unit tests
-only. It does not produce a Store package or test licensing scenarios.
+See `StoreSubmission/FREE_RELEASE_DECISION.md` for the commercial decision record.

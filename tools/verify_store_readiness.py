@@ -81,20 +81,9 @@ required = [
     "StoreSubmission/NAMING_MAP.md",
     "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md",
     "StoreSubmission/VISUAL_STUDIO_INSTALL_CHECKLIST.md",
-    "ScreenInkMaster/Licensing/LicenseAccessState.cs",
-    "ScreenInkMaster/Licensing/LicenseSnapshot.cs",
-    "ScreenInkMaster/Licensing/LicenseEvaluationInput.cs",
-    "ScreenInkMaster/Licensing/StoreLicenseEvaluator.cs",
-    "ScreenInkMaster/Licensing/IStoreLicenseService.cs",
-    "ScreenInkMaster/Licensing/LicenseStatusChangedEventArgs.cs",
-    "ScreenInkMaster/Licensing/StoreContextWindowInterop.cs",
-    "ScreenInkMaster/Licensing/MicrosoftStoreLicenseService.cs",
-    "ScreenInkMaster/Licensing/LicenseStatusViewModel.cs",
-    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml",
-    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs",
-    "ScreenInkMaster/Licensing/LicenseWorkspacePolicy.cs",
-    "ScreenInkMaster.Tests/StoreLicenseEvaluatorTests.cs",
-    "ScreenInkMaster.Tests/LicenseWorkspacePolicyTests.cs",
+    "StoreSubmission/FREE_RELEASE_DECISION.md",
+    "ScreenInkMaster/Configuration/StoreReleaseConfiguration.cs",
+    "ScreenInkMaster.Tests/StoreReleaseConfigurationTests.cs",
 ]
 
 for item in required:
@@ -602,211 +591,168 @@ manifest = (
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
 
+# =====================================================================
+# Free Microsoft Store release verification
+# =====================================================================
+
+_free_config_path = root / "ScreenInkMaster/Configuration/StoreReleaseConfiguration.cs"
+if not _free_config_path.exists():
+    errors.append("Missing StoreReleaseConfiguration.cs")
+else:
+    _free_config_text = _free_config_path.read_text(
+        encoding="utf-8-sig", errors="ignore"
+    )
+    for const_name, expected in [
+        ("IsFree", "true"),
+        ("RequiresPurchase", "false"),
+        ("HasTrial", "false"),
+        ("HasSubscription", "false"),
+        ("HasAddOns", "false"),
+    ]:
+        pattern = re.compile(
+            rf"public const bool {const_name}\s*=\s*{expected}\s*;",
+            re.IGNORECASE,
+        )
+        if not pattern.search(_free_config_text):
+            errors.append(
+                f"StoreReleaseConfiguration.{const_name} must be {expected}"
+            )
+
+_deleted_licensing_files = [
+    "ScreenInkMaster/Licensing/LicenseAccessState.cs",
+    "ScreenInkMaster/Licensing/LicenseSnapshot.cs",
+    "ScreenInkMaster/Licensing/LicenseEvaluationInput.cs",
+    "ScreenInkMaster/Licensing/StoreLicenseEvaluator.cs",
+    "ScreenInkMaster/Licensing/IStoreLicenseService.cs",
+    "ScreenInkMaster/Licensing/MicrosoftStoreLicenseService.cs",
+    "ScreenInkMaster/Licensing/StoreContextWindowInterop.cs",
+    "ScreenInkMaster/Licensing/LicenseStatusChangedEventArgs.cs",
+    "ScreenInkMaster/Licensing/LicenseStatusViewModel.cs",
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml",
+    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs",
+    "ScreenInkMaster/Licensing/LicenseWorkspacePolicy.cs",
+    "ScreenInkMaster.Tests/StoreLicenseEvaluatorTests.cs",
+    "ScreenInkMaster.Tests/LicenseWorkspacePolicyTests.cs",
+]
+
+for relative_name in _deleted_licensing_files:
+    if (root / relative_name).exists():
+        errors.append(f"Paid/trial licensing file must be removed: {relative_name}")
+
+if "SHANKARLALYADAV.ScreenInkMaster" not in manifest:
+    errors.append(
+        "Package identity Name must remain SHANKARLALYADAV.ScreenInkMaster."
+    )
+
+if "CN=E4C552B4-D211-47D3-A707-F7A651F279AE" not in manifest:
+    errors.append(
+        "Package publisher CN must remain CN=E4C552B4-D211-47D3-A707-F7A651F279AE."
+    )
+
 if (
     'Name="PartnerCenter.Placeholder"' in manifest
     or 'Publisher="CN=PartnerCenterPlaceholder"' in manifest
 ):
-    warnings.append(
-        "Partner Center package identity is not associated yet. This is "
-        "expected in source, but .msixupload generation must remain blocked."
+    errors.append(
+        "Package identity is still placeholder; Store association is required."
     )
 
-# =====================================================================
-# Microsoft Store Licensing Verification
-# =====================================================================
-# Check that tracked application/test/project files use the required
-# Store licensing APIs and do not use forbidden legacy APIs.
+_free_release_scan_ext = {".cs", ".xaml", ".csproj", ".wapproj"}
 
-_licensing_scan_ext = {".cs", ".xaml", ".csproj", ".wapproj"}
-
-_licensing_tracked_app_files = [
+_free_release_tracked_app_files = [
     path
     for path in tracked_files
-    if path.suffix.casefold() in _licensing_scan_ext
+    if path.suffix.casefold() in _free_release_scan_ext
     and path.is_file()
     and not any(
-        part.casefold() in {"tools", "docs", "storesubmission", ".github"}
+        part.casefold() in {"tools", "docs", ".github"}
         for part in path.relative_to(root).parts
     )
 ]
 
-_required_licensing_patterns = [
-    (re.compile(r"Windows\.Services\.Store"), "Windows.Services.Store namespace usage"),
+_forbidden_free_release_patterns = [
+    (re.compile(r"Windows\.Services\.Store"), "Windows.Services.Store namespace"),
     (re.compile(r"StoreContext"), "StoreContext usage"),
     (re.compile(r"GetAppLicenseAsync"), "GetAppLicenseAsync call"),
-    (re.compile(r"OfflineLicensesChanged"), "OfflineLicensesChanged subscription"),
-    (re.compile(r"IInitializeWithWindow"), "IInitializeWithWindow HWND interop"),
+    (re.compile(r"RequestPurchaseAsync"), "RequestPurchaseAsync call"),
+    (re.compile(r"\bIsTrial\b"), "IsTrial usage"),
+    (re.compile(r"Buy Full Version", re.IGNORECASE), "Buy Full Version UI text"),
+    (re.compile(r"LicenseGateWindow"), "LicenseGateWindow reference"),
+    (re.compile(r"TrialActive"), "TrialActive usage"),
+    (re.compile(r"LicenseRequired"), "LicenseRequired usage"),
+    (re.compile(r"15-day", re.IGNORECASE), "15-day trial wording"),
+    (re.compile(r"15 day", re.IGNORECASE), "15 day trial wording"),
+    (re.compile(r"time-limited trial", re.IGNORECASE), "time-limited trial wording"),
+    (re.compile(r"paid app", re.IGNORECASE), "paid app wording"),
+    (re.compile(r"one-time purchase", re.IGNORECASE), "one-time purchase wording"),
 ]
 
-_forbidden_licensing_patterns = [
-    (
-        re.compile(r"Windows\.ApplicationModel\.Store(?!\.)", re.IGNORECASE),
-        "forbidden legacy Windows.ApplicationModel.Store API",
-    ),
-    (
-        re.compile(r"CurrentAppSimulator", re.IGNORECASE),
-        "forbidden CurrentAppSimulator API",
-    ),
-    (
-        re.compile(
-            r"(?:TrialStartDate|FirstRunDate|TrialDaysRemaining)",
-            re.IGNORECASE,
-        ),
-        "forbidden custom local trial field",
-    ),
-]
-
-# Aggregate all text from tracked app/test files for required pattern checks
-_all_licensing_text = ""
-for path in _licensing_tracked_app_files:
-    try:
-        _all_licensing_text += path.read_text(encoding="utf-8-sig", errors="ignore")
-    except Exception:
-        pass
-
-for pattern, description in _required_licensing_patterns:
-    if not pattern.search(_all_licensing_text):
-        errors.append(f"Licensing: missing required {description} in tracked app/test files")
-
-# Check forbidden patterns per file
-for path in _licensing_tracked_app_files:
+for path in _free_release_tracked_app_files:
     try:
         text = path.read_text(encoding="utf-8-sig", errors="ignore")
     except Exception:
         continue
     relative = path.relative_to(root)
-    for pattern, description in _forbidden_licensing_patterns:
+    for pattern, description in _forbidden_free_release_patterns:
         if pattern.search(text):
-            errors.append(f"Licensing: {description} found in {relative}")
+            errors.append(f"Free release: {description} found in {relative}")
 
-# Verify documentation mentions 15-day full-feature trial
-_doc_files_for_trial_check = [
+_free_release_current_docs = [
+    root / "README.md",
+    root / "PRIVACY.md",
+    root / "BUILDING.md",
     root / "StoreSubmission/STORE_LISTING_FINAL.md",
     root / "StoreSubmission/CERTIFICATION_NOTES.txt",
-    root / "PRIVACY.md",
+    root / "StoreSubmission/PARTNER_CENTER_EXACT_VALUES.md",
 ]
 
-for doc_path in _doc_files_for_trial_check:
+for doc_path in _free_release_current_docs:
     if not doc_path.exists():
         continue
     doc_text = doc_path.read_text(encoding="utf-8-sig", errors="ignore")
-    if "15-day" not in doc_text.lower() and "15 day" not in doc_text.lower():
-        relative = doc_path.relative_to(root)
-        errors.append(
-            f"Licensing documentation: {relative} does not mention "
-            "15-day full-feature trial"
-        )
-
-# =====================================================================
-# Startup and license-gate hardening verification
-# =====================================================================
-# Checks are scoped to exact source files so the verifier never matches
-# its own pattern strings.
-
-
-def _read_source(relative_name):
-    path = root / relative_name
-    if not path.exists():
-        errors.append(f"Licensing hardening: missing source {relative_name}")
-        return None
-    return path.read_text(encoding="utf-8-sig", errors="ignore")
-
-
-_main_window_source = _read_source("ScreenInkMaster/MainWindow.xaml.cs")
-
-if _main_window_source is not None:
-    for expected, description in [
-        ("await InitializeLicensingAsync", "awaited initial license evaluation"),
-        (
-            "Main_Grid.IsHitTestVisible = false",
-            "startup workspace input block",
-        ),
-        (
-            "LicenseWorkspacePolicy.ShouldEnableWorkspace",
-            "workspace access policy usage",
-        ),
-        (
-            "LicenseWorkspacePolicy.ShouldOpenGate",
-            "gate policy usage",
-        ),
-        ("_licenseGateOpen", "single-gate reentrancy guard"),
-        ("_licenseLifetimeCts", "application-lifetime cancellation source"),
-    ]:
-        if expected not in _main_window_source:
+    relative = doc_path.relative_to(root)
+    for pattern, description in _forbidden_free_release_patterns:
+        if pattern.search(doc_text):
             errors.append(
-                "MainWindow.xaml.cs is missing required "
-                f"{description}: {expected!r}"
+                f"Free release documentation: {description} found in {relative}"
             )
 
-    if "_ = InitializeLicensingAsync" in _main_window_source:
-        errors.append(
-            "MainWindow.xaml.cs still uses a fire-and-forget licensing call "
-            "('_ = InitializeLicensingAsync'); the initial entitlement "
-            "evaluation must be awaited."
-        )
-
-_gate_sources = {
-    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml.cs": [
-        ("CreateLinkedTokenSource", "linked gate-operation cancellation"),
-        ("OperationCanceledException", "cancellation handling"),
-    ],
-    "ScreenInkMaster/Licensing/LicenseGateWindow.xaml": [
-        ("PreviewKeyDown", "deterministic keyboard handling hook"),
-        ('IsCancel="True"', "Escape-exits cancel button"),
-    ],
-}
-
-for relative_name, expectations in _gate_sources.items():
-    gate_text = _read_source(relative_name)
-    if gate_text is None:
+for doc_path in [
+    root / "StoreSubmission/STORE_LISTING_FINAL.md",
+    root / "StoreSubmission/CERTIFICATION_NOTES.txt",
+]:
+    if not doc_path.exists():
         continue
-    for expected, description in expectations:
-        if expected not in gate_text:
-            errors.append(
-                f"{relative_name} is missing required {description}: "
-                f"{expected!r}"
-            )
-
-
-def clr_flags(path):
-    data = path.read_bytes()
-    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
-    coff = pe_offset + 4
-    _, sections, _, _, _, optional_size, _ = struct.unpack_from(
-        "<HHIIIHH",
-        data,
-        coff,
-    )
-    optional = coff + 20
-    magic = struct.unpack_from("<H", data, optional)[0]
-    directories = optional + (96 if magic == 0x10B else 112)
-    cli_rva, _ = struct.unpack_from("<II", data, directories + 14 * 8)
-    section_table = optional + optional_size
-
-    for index in range(sections):
-        offset = section_table + index * 40
-        virtual_size, virtual_address, raw_size, raw_pointer = (
-            struct.unpack_from("<IIII", data, offset + 8)
+    doc_text = doc_path.read_text(encoding="utf-8-sig", errors="ignore")
+    relative = doc_path.relative_to(root)
+    if "free to download and use" not in doc_text.casefold():
+        errors.append(
+            f"{relative} must state the app is free to download and use."
         )
-        section_size = max(virtual_size, raw_size)
-        if virtual_address <= cli_rva < virtual_address + section_size:
-            cli = raw_pointer + (cli_rva - virtual_address)
-            return struct.unpack_from("<I", data, cli + 16)[0]
 
-    raise ValueError("CLR header not found")
-
-
-ia = root / "ScreenInkMaster/IAWinFX.dll"
-if ia.exists():
-    try:
-        flags = clr_flags(ia)
-        if not (flags & 0x2):
-            warnings.append(
-                "IAWinFX.dll is no longer marked 32-bit-required; reconsider "
-                "whether an x64 migration is now possible."
+_main_window_source = root / "ScreenInkMaster/MainWindow.xaml.cs"
+if _main_window_source.exists():
+    _main_window_text = _main_window_source.read_text(
+        encoding="utf-8-sig", errors="ignore"
+    )
+    for forbidden in [
+        "_licenseService",
+        "_licenseViewModel",
+        "_licenseLifetimeCts",
+        "_licenseGateOpen",
+        "InitializeLicensingAsync",
+        "ShowLicenseGate",
+        "ApplyLicenseSnapshot",
+    ]:
+        if forbidden in _main_window_text:
+            errors.append(
+                f"MainWindow.xaml.cs still contains licensing artifact: {forbidden!r}"
             )
-    except Exception as exc:
-        errors.append(f"Could not inspect IAWinFX.dll architecture: {exc}")
+
+if "Microsoft.Windows.SDK.Contracts" in app_project:
+    errors.append(
+        "Microsoft.Windows.SDK.Contracts must be removed for the free release."
+    )
 
 print("Screen Ink Master Store-readiness static verification")
 print("=" * 55)

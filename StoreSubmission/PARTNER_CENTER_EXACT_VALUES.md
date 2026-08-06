@@ -6,23 +6,30 @@ The canonical values are also recorded in `../PARTNER_CENTER_VALUES.md`.
 |---|---|
 | Product type | MSIX or PWA app |
 | Product name | Screen Ink Master |
-| Publisher display name | Shankar Lal Yadav |
+| Store ID | 9NLDWT91GR2K |
+| Publisher display name | SHANKAR LAL YADAV |
+| Package Identity Name | SHANKARLALYADAV.ScreenInkMaster |
+| Publisher subject/CN | CN=E4C552B4-D211-47D3-A707-F7A651F279AE |
 | Default language | English (United States) / en-US |
 | Category | Productivity |
 | Architecture | x86 |
 | Version | 1.0.0.0 |
-| Pricing model | Paid |
-| Free trial | Time-limited, 15 days, full features |
-| Suggested India launch price | Nearest available tier to INR 199 |
+| Base price | Free |
+| Free trial | No free trial |
+| Subscription | None |
+| Add-ons | None |
 | Support email | shakarlalyadav2525@gmail.com |
 | Source URL | https://github.com/rishu856085/Screen-Ink-Master |
 | Privacy URL | https://github.com/rishu856085/Screen-Ink-Master/blob/main/PRIVACY.md |
 | Login required | No |
 | Microsoft Office required | No; optional for PowerPoint integration |
+| Visibility | Public audience |
+| Discoverability | Available and discoverable in the Microsoft Store |
+| Markets | All available markets unless a legal/policy exclusion is required |
 
 ## Partner Center-assigned values
 
-These values must be obtained from the actual reserved product and must never be
+These values must match the associated product in Partner Center and must never be
 invented or copied from the upstream application:
 
 - Package Identity Name

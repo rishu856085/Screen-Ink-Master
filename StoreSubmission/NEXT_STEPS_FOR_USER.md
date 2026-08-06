@@ -4,70 +4,57 @@
 
 1. Corrected Screen Ink Master source is present on `main`.
 2. Project, package, test, executable, namespace, and x86 naming are established.
-3. Windows x86 CI succeeded for commit `de5b391`.
-4. CI verified static checks, restore, model tests, Release x86 compilation, and
-   desktop artifact upload.
-5. CI success is not a manual application launch or Store package result.
+3. Store package identity is associated in the manifest.
+4. Version 1.0 is configured as a completely free Store release with no trial or purchase UI.
 
 ## Current step
 
-6. Keep build, Git, and Partner Center documentation consistent with
-   `ScreenInkMaster.sln`, `ScreenInkMaster.Package`, and `Release|x86`.
-7. Keep `StoreSubmission/BuildOutput` and
-   `Package.StoreAssociation.xml` ignored and uncommitted.
-8. Verify the updated static checker and Windows x86 CI.
+5. Verify Partner Center **Pricing and availability** is set to **Free** with **No free trial**.
+6. Run local build, tests, verifier, and runtime regression on the free-release source.
+7. Generate the associated free x86 upload package.
+8. Capture final screenshots from the free build.
+9. Complete Partner Center properties, age ratings, packages, listing, and submission options.
+10. Submit for certification only after every section is complete and manual tests pass.
 
-## After this documentation-safety step
-
-9. Verify/install Visual Studio 2022 version 17.x with:
-   - `.NET desktop development`
-   - MSIX Packaging Tools
-   - Windows 11 SDK 10.0.22621 or newer
-   - .NET Framework 4.7.2 targeting/developer tools
-   - MSBuild and NuGet
-
-10. Run:
+## Local validation commands
 
 ```powershell
+python .\tools\verify_store_readiness.py
 powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_TEST_X86.ps1
 ```
 
-11. Verify:
+Expected executable after Release x86 build:
 
 ```text
 ScreenInkMaster\bin\x86\Release\ScreenInkMaster.exe
 ```
 
-12. Launch the locally built application and record the complete manual
-    x86 smoke-test matrix.
+Do not commit `Package.StoreAssociation.xml` or any certificate output.
 
-13. Complete the documented redistribution-rights audit for bundled DLLs,
-    fonts, icons, images, and other assets. Do not treat CI success as legal
-    clearance.
-
-14. The publisher must personally reserve `Screen Ink Master` in Partner Center.
-
-15. Open `ScreenInkMaster.sln`; associate `ScreenInkMaster.Package` with the
-    reserved product.
-
-16. Confirm locally:
-    - `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally,
-    - Partner Center placeholders are gone, and
-    - identity values exactly match Partner Center.
-
-17. Do not commit `Package.StoreAssociation.xml` or any certificate.
-
-18. Run:
+After exact-HEAD CI passes:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_STORE_PACKAGE.ps1
 ```
 
-19. Verify a genuine `.msixupload` or `.appxupload`, record its SHA-256, test it
-    on a clean Windows account, and run Windows App Certification Kit.
+Verify a genuine `.msixupload` or `.appxupload`, record its SHA-256, test it on a clean Windows account, and run Windows App Certification Kit when supported.
 
-20. In Partner Center, complete pricing, properties, age ratings, packages,
-    English Store listing, privacy/GPL disclosures, screenshots, certification
-    notes, and a paid listing with a 15-day full-feature free trial.
+## Do not commit
 
-21. The publisher must personally submit for certification.
+- `Package.StoreAssociation.xml`
+- certificates or private keys
+- `StoreSubmission/BuildOutput/`
+- Partner Center screenshots or account information
+
+Release|x86 is the only first-Store-release build platform.
+
+## Partner Center listing checklist
+
+- Base price: Free
+- Free trial: No free trial
+- Public audience and discoverable
+- English (United States) listing with free-release screenshots and text
+- Privacy URL and GPL source URL
+- Reviewer notes from `StoreSubmission/CERTIFICATION_NOTES.txt`
+
+The publisher must personally click **Submit for certification** after all checks pass.

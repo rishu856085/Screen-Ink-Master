@@ -18,22 +18,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!--
-      Direct ProjectReference to main project avoided because it pulls in WPF, Office Interop,
-      and WinMD dependencies that break test execution under dotnet test.
-      Instead, we link the pure model file directly — it has zero WPF dependencies.
-    -->
+    <Compile Include="..\ScreenInkMaster\Configuration\StoreReleaseConfiguration.cs" Link="Configuration\StoreReleaseConfiguration.cs" />
     <Compile Include="..\ScreenInkMaster\Helpers\FloatingToolbarCollapseModel.cs" Link="FloatingToolbarCollapseModel.cs" />
     <Compile Include="..\ScreenInkMaster\Helpers\InkRecognizeHelper.cs" Link="InkRecognizeHelper.cs" />
     <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointAutomationSnapshot.cs" Link="PowerPoint\PowerPointAutomationSnapshot.cs" />
     <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointAutomationTransition.cs" Link="PowerPoint\PowerPointAutomationTransition.cs" />
     <Compile Include="..\ScreenInkMaster\PowerPoint\PowerPointStateTracker.cs" Link="PowerPoint\PowerPointStateTracker.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\LicenseAccessState.cs" Link="Licensing\LicenseAccessState.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\LicenseSnapshot.cs" Link="Licensing\LicenseSnapshot.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\LicenseEvaluationInput.cs" Link="Licensing\LicenseEvaluationInput.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\StoreLicenseEvaluator.cs" Link="Licensing\StoreLicenseEvaluator.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\LicenseStatusViewModel.cs" Link="Licensing\LicenseStatusViewModel.cs" />
-    <Compile Include="..\ScreenInkMaster\Licensing\LicenseWorkspacePolicy.cs" Link="Licensing\LicenseWorkspacePolicy.cs" />
   </ItemGroup>
 
 </Project>

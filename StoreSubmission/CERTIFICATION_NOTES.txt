@@ -10,28 +10,27 @@ runFullTrust is required because the product is a packaged WPF desktop applicati
 Login:
 No login or test account is required.
 
-Pricing and trial:
-Paid app with a 15-day full-feature time-limited trial configured in Partner Center. All features are available during the active trial without restriction. No subscription. No add-on purchase. No custom account or payment server.
+Pricing:
+Free. No free trial. No subscription. No add-ons. No in-app purchase flow.
 
-Licensing implementation:
-Windows.Services.Store.StoreContext is used to query the Microsoft Store license. The app calls GetAppLicenseAsync() and evaluates IsActive, IsTrial, and ExpirationDate to determine access. The StoreContext is associated with the main WPF window handle (HWND) via IInitializeWithWindow COM interop. OfflineLicensesChanged is subscribed to detect license state changes while the app is running.
-
-When running as a loose (unpackaged) desktop EXE without Store identity, the app displays "Development build" status and does not claim to be Licensed or in a Trial. Real trial and purchase validation requires an associated packaged Store build.
-
-The owner HWND initialization ensures that Store purchase and license dialogs are parented to the application window.
+Feature access:
+All currently included features are available immediately after launch. The app does not query Microsoft Store licensing APIs, block the workspace behind a license gate, or require purchase validation.
 
 Core test procedure:
 1. Launch Screen Ink Master.
-2. Draw using a mouse, touch screen, or stylus.
-3. Change pen color and width.
-4. Test standard, rainbow, neon, and glow ink styles.
-5. Test the premium pen cursor choices.
-6. Enable laser pointer mode and confirm that laser strokes fade.
-7. Test Undo and Redo.
-8. Test floating-toolbar collapse and restore.
-9. Capture a screenshot.
-10. Save an ink file and reopen it.
-11. Open shape tools and draw several shapes.
+2. Confirm the workspace is usable immediately with no license delay.
+3. Draw using a mouse, touch screen, or stylus.
+4. Change pen color and width.
+5. Test standard, rainbow, neon, and glow ink styles.
+6. Test the premium pen cursor choices.
+7. Enable laser pointer mode and confirm that laser strokes fade.
+8. Test Undo and Redo.
+9. Test floating-toolbar collapse and restore.
+10. Capture a screenshot.
+11. Save an ink file and reopen it.
+12. Open shape tools and draw several shapes.
+13. Open Settings and confirm Store edition shows "Free version".
+14. Confirm there is no purchase button, refresh-license button, or trial countdown.
 
 Optional dependency:
 Microsoft Office is optional. Normal drawing, annotation, screenshot, file, and toolbar functions must work when Office is not installed. PowerPoint-specific integration can be tested only when a compatible desktop Microsoft PowerPoint installation is present.
@@ -43,21 +42,11 @@ Open source:
 The program is licensed under GNU GPL version 3. Complete corresponding source code is available at:
 https://github.com/rishu856085/Screen-Ink-Master
 
-Startup and license-gate behavior:
-The initial Microsoft Store license check is awaited during window load, and workspace input is disabled until that check completes. Workspace input is enabled only when the resulting license snapshot grants feature access, so an inactive or expired packaged license cannot expose the annotation surface before the gate appears.
-
-Only one modal license gate can exist at a time. A single-gate guard is set before the modal dialog is shown and cleared only after it closes, so Microsoft Store license-change notifications (including OfflineLicensesChanged) cannot create nested or stacked license windows. While a gate is open, incoming license snapshots update that existing gate rather than opening another one.
-
-The gate's Exit button is the cancel button, so pressing Escape exits the application rather than bypassing an inactive packaged license. Enter activates Buy Full Version when purchasing is available, otherwise Refresh License. Gate operations use cancellation linked to the application lifetime, so pending Store calls are cancelled cleanly during shutdown.
+Package:
+x86 only. Version 1.0.0.0.
 
 Notes for certification team:
-- Windows.Services.Store.StoreContext is the only licensing API used.
-- The 15-day trial is configured in Partner Center, not hard-coded.
-- Full features are available during an active trial.
-- The initial license check blocks workspace input until it resolves.
-- Only one modal license gate can exist; nested gates are prevented.
-- License-change events cannot create nested gates.
-- Escape exits the application instead of bypassing the gate.
-- No custom timer, registry-based trial, or CurrentAppSimulator is used.
-- No debug, environment-variable, or command-line license bypass exists.
-- Real trial/purchase validation is pending Store association in Partner Center.
+- Screen Ink Master is free to download and use.
+- No custom timer, registry-based trial, or license bypass exists.
+- No advertising SDK or analytics SDK is included.
+- Optional PowerPoint automation uses local COM only and does not upload content.

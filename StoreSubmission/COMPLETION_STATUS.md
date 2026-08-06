@@ -8,28 +8,31 @@
 - Original updater/notice server removed
 - GPL, privacy, source-code, Store-listing, and certification drafts added
 - x86 desktop build and Store-package automation prepared
-- GitHub Actions Windows x86 CI succeeded for corrected source
 - Step 8 redistribution hardening completed:
   - unofficial Office interop NuGet packages removed
   - legacy Ink Analysis DLLs removed
   - managed geometric recognizer is the sole shape engine
   - late-bound PowerPoint COM adapter with polling state tracker
   - OpenSourceNotices.txt and asset provenance inventory added
-  - publisher-confirmed manual smoke tests recorded in MANUAL_SMOKE_TEST_STATUS.md
-- Microsoft Store paid-app / 15-day full-feature trial licensing code present in source (Store association still required for real trial)
+- Store package identity associated in manifest
+- Version 1.0 converted to completely free release:
+  - paid/trial Store licensing runtime removed
+  - Buy Full Version and Refresh License controls removed
+  - license gate and trial countdown removed
+  - `StoreReleaseConfiguration.cs` documents free model
+  - free-release unit tests added
+  - documentation, privacy, listing, and verifier updated
 
 ## Not completed yet
 
-- Partner Center developer account enrollment and payout/tax setup (publisher action)
-- Partner Center product name reservation
-- Real Store package identity association in Visual Studio
-- Genuine `.msixupload` or `.appxupload` generation from associated identity
-- Private Store flight upload and real Store trial/purchase validation
+- Partner Center free-pricing draft verification screenshot (publisher action)
+- Final free x86 upload package generation and content audit
 - Windows App Certification Kit on the final associated package
+- Final free-build screenshots uploaded to Partner Center
 - Store submission and certification approval
 
-These remaining steps require the publisher's Microsoft account and completion of Step 9 onward.
+These remaining steps require the publisher's Microsoft account and completion of Partner Center listing work after local validation passes.
 
-## Post–Step 8 regression note
+## Post–free-conversion regression note
 
-Publisher-confirmed Step 5 feature checks remain valid as historical QA input. A separate post–Step 8 runtime regression and final-build screenshot set should be recorded locally before Store submission.
+Record a fresh runtime regression and final-build screenshot set locally before Store submission. PowerPoint integration must be tested with Office available before claiming that listing feature in certification.

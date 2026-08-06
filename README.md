@@ -16,7 +16,9 @@ Screen Ink Master is a Windows desktop annotation and presentation tool for pen,
 
 ## Current release status
 
-The source in this repository is being prepared for the first Microsoft Store release. The first supported Store package remains **x86 only** because that is the tested first-release architecture on Windows 10/11 x86 and x64 PCs. ARM64 is not supported in the first release.
+Screen Ink Master is **free to download and use**. All included features are available without purchase, subscription, trial, or add-ons.
+
+The source in this repository is prepared for the first Microsoft Store release. The first supported Store package remains **x86 only** because that is the tested first-release architecture on Windows 10/11 x86 and x64 PCs. ARM64 is not supported in the first release.
 
 Step 8 removed legacy Ink Analysis DLLs and unofficial Office interop NuGet packages. Shape recognition uses the managed geometric recognizer only. Optional PowerPoint integration uses late-bound COM against a locally installed Office instance; Office binaries are not distributed.
 
@@ -44,7 +46,7 @@ Screen Ink Master is distributed under the GNU General Public License version 3.
 
 The `StoreSubmission` directory contains the final English listing draft, Partner Center field values, x86 build/package automation, certification notes, screenshot guidance, and the new Screen Ink Master logo/MSIX assets.
 
-The first Store release is intentionally **x86 only**. A Partner Center product reservation and Visual Studio Store association are still required before a valid `.msixupload` can be generated because Microsoft assigns the package identity and publisher subject.
+The first Store release is intentionally **x86 only**. Store association assigns the package identity and publisher subject used for distribution.
 
 ## Store-build naming and architecture
 

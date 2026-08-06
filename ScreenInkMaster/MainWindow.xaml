@@ -837,16 +837,15 @@
                                 </TextBlock>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Name="GroupBoxLicenseStatus" Header="Store License">
+                        <GroupBox Header="Store edition">
                             <ui:SimpleStackPanel Spacing="8">
-                                <TextBlock Name="TextBlockLicenseStatus" FontSize="14" FontWeight="SemiBold"/>
-                                <TextBlock Name="TextBlockLicenseExpiration" FontSize="12" Foreground="Gray"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Name="BtnLicensePurchase" Content="Buy Full Version"
-                                            Click="BtnLicensePurchase_Click" Visibility="Collapsed" Padding="8,4" Margin="0,0,8,0"/>
-                                    <Button Name="BtnLicenseRefresh" Content="Refresh License"
-                                            Click="BtnLicenseRefresh_Click" Padding="8,4"/>
-                                </StackPanel>
+                                <TextBlock FontSize="14" FontWeight="SemiBold"
+                                           Text="Free version"/>
+                                <TextBlock FontSize="14" TextWrapping="Wrap"
+                                           Text="All current features are available without purchase, trial, subscription, or add-ons."/>
+                                <TextBlock FontSize="12" Foreground="Gray">
+                                    Microsoft Store ID: 9NLDWT91GR2K
+                                </TextBlock>
                                 <TextBlock FontSize="11" Foreground="Gray">
                                     <Run Text="Support: "/>
                                     <Run Text="shakarlalyadav2525@gmail.com"/>

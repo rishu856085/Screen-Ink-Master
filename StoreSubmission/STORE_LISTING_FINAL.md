@@ -14,7 +14,23 @@ English (United States)
 
 ## Pricing
 
-Paid app with a 15-day, full-featured free trial. All features are available during the trial without restriction. No subscription. No add-on purchase. Microsoft Store purchase required after trial expiration. Suggested launch price: select the Partner Center price tier closest to INR 199 in India and review the automatically converted prices for other markets.
+Free
+
+## Trial
+
+None
+
+## Subscription
+
+None
+
+## Add-ons
+
+None
+
+Required listing sentence:
+
+Screen Ink Master is free to download and use. All currently included features are available without payment, trial, subscription, or add-ons.
 
 ## Short description
 

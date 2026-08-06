@@ -8,6 +8,8 @@ Screen Ink Master is a desktop drawing and annotation application published by S
 
 Screen Ink Master does not include advertising, user accounts, behavioral analytics, or telemetry in the Store-preparation source. It does not automatically upload drawings, screenshots, presentation content, or document contents to the publisher.
 
+The app does not collect payment information. It does not operate a custom licensing server or activation server.
+
 ## Local data
 
 Application settings, local version history, drawings, screenshots, and user-selected exports are stored on the user's Windows device. Users control the files they create, open, save, export, or delete.
@@ -16,11 +18,7 @@ Application settings, local version history, drawings, screenshots, and user-sel
 
 The original Ink Canvas third-party update and notice server calls have been removed. Store builds are intended to receive updates through Microsoft Store. The app may open a web browser only when the user deliberately selects a source-code or support link.
 
-## Microsoft Store licensing
-
-The application queries Microsoft Store licensing APIs (Windows.Services.Store) to determine whether the user has purchased the app or is using a 15-day full-feature time-limited trial configured in Partner Center. This query uses the Microsoft Store account currently signed in on the device and may require network connectivity for initial license validation. The app does not collect, store, or transmit payment credentials, purchase receipts, Store account identifiers, or commerce payloads. Technical diagnostic logs record only license state categories (such as "PURCHASED", "TRIAL_ACTIVE", or "STORE_QUERY_FAILED") and error type names; no personal or financial information is included.
-
-No custom license server, activation server, or payment system is used. All purchase and trial management is handled exclusively through Microsoft Store and Partner Center.
+Version 1.0 does not query Microsoft Store licensing APIs at runtime. Feature access does not depend on Store entitlement checks, trial state, or purchase validation.
 
 ## Microsoft Office integration
 
@@ -32,4 +30,4 @@ Privacy questions can be sent to: shakarlalyadav2525@gmail.com
 
 ## Changes
 
-This policy must be updated before release if future versions add cloud sync, online accounts, analytics, crash reporting, advertising, or any other data transmission.
+This policy must be updated before release if future versions add cloud sync, online accounts, analytics, crash reporting, advertising, Store licensing queries, or any other data transmission.
