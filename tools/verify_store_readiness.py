@@ -557,36 +557,155 @@ if r"..\ScreenInkMaster\ScreenInkMaster.csproj" not in package_project:
         "Packaging project does not reference ScreenInkMaster.csproj."
     )
 
-expected_assets = {
-    "LargeTile.scale-100.png": (310, 310),
-    "SmallTile.scale-100.png": (71, 71),
-    "SplashScreen.scale-100.png": (620, 300),
-    "Square150x150Logo.scale-100.png": (150, 150),
-    "Square44x44Logo.scale-100.png": (44, 44),
-    "StoreLogo.scale-100.png": (50, 50),
-    "Wide310x150Logo.scale-100.png": (310, 150),
-}
-
-asset_dir = root / "ScreenInkMaster.Package/Images"
-for name, size in expected_assets.items():
-    path = asset_dir / name
-    if not path.exists():
-        errors.append(f"Missing MSIX asset: {name}")
-        continue
-    try:
-        with path.open("rb") as stream:
-            header = stream.read(24)
-        if len(header) < 24 or header[:8] != b"\x89PNG\r\n\x1a\n":
-            raise ValueError("not a PNG")
-        actual = struct.unpack(">II", header[16:24])
-        if actual != size:
-            errors.append(f"Wrong size {name}: {actual}, expected {size}")
-    except Exception as exc:
-        errors.append(f"Unreadable asset {name}: {exc}")
-
 manifest = (
     root / "ScreenInkMaster.Package/Package.appxmanifest"
 ).read_text(encoding="utf-8-sig")
+
+# =====================================================================
+# MSIX visual asset audit
+#
+# Every asset is checked for presence, for a pixel size that matches its
+# scale/targetsize qualifier, for a retained alpha channel, and for the
+# per-file byte ceiling the Store package validator enforces.
+# =====================================================================
+
+MANIFEST_ASSET_LIMIT_BYTES = 204800
+MANIFEST_ASSET_BUDGET_BYTES = 180000
+
+asset_base_dimensions = {
+    "LargeTile": (310, 310),
+    "LockScreenLogo": (24, 24),
+    "SmallTile": (71, 71),
+    "SplashScreen": (620, 300),
+    "Square150x150Logo": (150, 150),
+    "Square44x44Logo": (44, 44),
+    "StoreLogo": (50, 50),
+    "Wide310x150Logo": (310, 150),
+}
+
+required_assets = [
+    "LargeTile.scale-100.png",
+    "SmallTile.scale-100.png",
+    "SplashScreen.scale-100.png",
+    "Square150x150Logo.scale-100.png",
+    "Square44x44Logo.scale-100.png",
+    "StoreLogo.scale-100.png",
+    "Wide310x150Logo.scale-100.png",
+]
+
+# PNG colour types without an alpha channel.
+_OPAQUE_PNG_COLOR_TYPES = {0, 2}
+
+asset_dir = root / "ScreenInkMaster.Package/Images"
+
+
+def read_png_header(path):
+    """Return (width, height, bit_depth, colour_type) from a PNG IHDR."""
+    with path.open("rb") as stream:
+        header = stream.read(26)
+    if len(header) < 26 or header[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    if header[12:16] != b"IHDR":
+        raise ValueError("missing IHDR chunk")
+    width, height = struct.unpack(">II", header[16:24])
+    return width, height, header[24], header[25]
+
+
+def parse_asset_qualifiers(name):
+    """Split an MSIX asset file name into (logical stem, scale, targetsize)."""
+    stem, _, qualifier_text = name[: -len(".png")].partition(".")
+    scale = None
+    targetsize = None
+    for qualifier in qualifier_text.split("_") if qualifier_text else []:
+        key, _, value = qualifier.partition("-")
+        if not value.isdigit():
+            continue
+        if key.casefold() == "scale":
+            scale = int(value)
+        elif key.casefold() == "targetsize":
+            targetsize = int(value)
+    return stem, scale, targetsize
+
+
+def expected_asset_dimensions(stem, scale, targetsize):
+    """Resolve the pixel sizes a qualified asset is allowed to have."""
+    if targetsize is not None:
+        return {(targetsize, targetsize)}
+    base = asset_base_dimensions.get(stem)
+    if base is None:
+        return None
+    if scale is None:
+        return {base}
+    # Windows scales the 100% asset and rounds; accept round-half-up as well
+    # as ceiling, which is what the asset generator may produce.
+    rounded = tuple((edge * scale + 50) // 100 for edge in base)
+    ceiled = tuple(-((-edge * scale) // 100) for edge in base)
+    return {rounded, ceiled}
+
+
+for name in required_assets:
+    if not (asset_dir / name).exists():
+        errors.append(f"Missing MSIX asset: {name}")
+
+manifest_asset_stems = {
+    Path(value.replace("\\", "/")).stem
+    for value in re.findall(r'Images\\[^"<>]+?\.png', manifest)
+}
+
+if not manifest_asset_stems:
+    errors.append("Package manifest declares no Images\\*.png visual assets.")
+
+asset_files = sorted(asset_dir.glob("*.png"))
+present_asset_stems = set()
+
+for path in asset_files:
+    name = path.name
+    stem, scale, targetsize = parse_asset_qualifiers(name)
+    present_asset_stems.add(stem)
+
+    try:
+        width, height, _bit_depth, color_type = read_png_header(path)
+    except Exception as exc:
+        errors.append(f"Unreadable MSIX asset {name}: {exc}")
+        continue
+
+    if stem not in asset_base_dimensions:
+        warnings.append(f"Unrecognized MSIX asset name: {name}")
+    else:
+        allowed = expected_asset_dimensions(stem, scale, targetsize)
+        if allowed and (width, height) not in allowed:
+            expected_text = " or ".join(
+                f"{edge[0]}x{edge[1]}" for edge in sorted(allowed)
+            )
+            errors.append(
+                f"MSIX asset {name} is {width}x{height}; its qualifier "
+                f"requires {expected_text}."
+            )
+
+    if color_type in _OPAQUE_PNG_COLOR_TYPES:
+        errors.append(
+            f"MSIX asset {name} lost its alpha channel "
+            f"(PNG colour type {color_type})."
+        )
+
+    size_bytes = path.stat().st_size
+    if size_bytes >= MANIFEST_ASSET_LIMIT_BYTES:
+        errors.append(
+            f"MSIX asset {name} is {size_bytes} bytes, which is not smaller "
+            f"than the {MANIFEST_ASSET_LIMIT_BYTES} byte Store package "
+            "asset ceiling."
+        )
+    elif size_bytes > MANIFEST_ASSET_BUDGET_BYTES:
+        warnings.append(
+            f"MSIX asset {name} is {size_bytes} bytes, above the "
+            f"{MANIFEST_ASSET_BUDGET_BYTES} byte optimization budget."
+        )
+
+for stem in sorted(manifest_asset_stems - present_asset_stems):
+    errors.append(
+        f"Package manifest references Images\\{stem}.png but no qualified "
+        "variant exists on disk."
+    )
 
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
