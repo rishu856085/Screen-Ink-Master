@@ -66,7 +66,7 @@ namespace ScreenInkMaster
                 ViewBoxStackPanelShapes.Visibility = Visibility.Collapsed;
                 HideSubPanels();
 
-                SetFloatingBarPosition((SystemParameters.WorkArea.Width - 284) / 2, SystemParameters.WorkArea.Height - 80);
+                MoveFloatingBarToDefaultPosition();
             }
             else
             {
@@ -180,6 +180,7 @@ namespace ScreenInkMaster
             {
                 BorderLaserPointerSettings.Visibility = Visibility.Visible;
                 HideSubPanelsExceptLaser();
+                KeepPopOutInsideWindow(BorderLaserPointerSettings);
             }
         }
 
@@ -978,6 +979,7 @@ namespace ScreenInkMaster
             if (Settings.Gesture == null) Settings.Gesture = new Gesture();
             if (Settings.InkToShape == null) Settings.InkToShape = new InkToShape();
             if (Settings.Advanced == null) Settings.Advanced = new Advanced();
+            if (Settings.ToolbarButtons == null) Settings.ToolbarButtons = new ToolbarButtons();
             }
 
             if (Settings.Startup.IsAutoEnterModeFinger)
@@ -1028,6 +1030,8 @@ namespace ScreenInkMaster
                 ToggleSwitchShowButtonExit.IsOn = false;
             }
 
+            ToggleSwitchCompactThicknessButtons.IsOn = Settings.Appearance.IsUseCompactThicknessButtons;
+
             PptNavigationBtn.Visibility =
                 Settings.PowerPointSettings.IsShowPPTNavigation ? Visibility.Visible : Visibility.Collapsed;
             ToggleSwitchShowButtonPPTNavigation.IsOn = Settings.PowerPointSettings.IsShowPPTNavigation;
@@ -1067,6 +1071,9 @@ namespace ScreenInkMaster
 
             FloatingBarOpacitySlider.Value = Settings.Appearance.FloatingBarOpacity * 100;
             ApplyFloatingBarOpacity();
+
+            SyncToolbarButtonToggles();
+            ApplyFloatingBarButtonVisibility();
             if (Settings.Appearance.IsAlwaysUnfoldFloatingBar)
             {
                 SetBorderFloatingBarMainControlsVisibility(true, false);
@@ -1123,14 +1130,13 @@ namespace ScreenInkMaster
             {
                 ToggleSwitchDisableLockSmithByDefault.IsOn = true;
                 _lockSmith = false;
-                LockSmithSymbol.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Pin;
             }
             else
             {
                 ToggleSwitchDisableLockSmithByDefault.IsOn = false;
                 _lockSmith = true;
-                LockSmithSymbol.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.UnPin;
             }
+            UpdateGestureLockAffordance();
             if (Settings.Gesture.IsEnableTwoFingerZoom)
             {
                 ToggleSwitchEnableTwoFingerZoom.IsOn = true;
@@ -1495,6 +1501,42 @@ namespace ScreenInkMaster
                 await Task.Delay(160);
                 BorderSettings.Visibility = Visibility.Visible;
             }
+        }
+
+        /// <summary>
+        /// Pages of the settings panel, in the same order as the items of
+        /// <see cref="ListBoxSettingsCategories" />.
+        /// </summary>
+        private FrameworkElement[] SettingsPages => new FrameworkElement[]
+        {
+            SettingsPageGeneral,
+            SettingsPagePens,
+            SettingsPageCanvas,
+            SettingsPageGestures,
+            SettingsPageShapes,
+            SettingsPageAppearance,
+            SettingsPageToolbar,
+            SettingsPagePresentation,
+            SettingsPageAdvanced,
+            SettingsPageAbout
+        };
+
+        private void ListBoxSettingsCategories_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (SettingsPageGeneral == null) return; // still loading the XAML tree
+
+            var pages = SettingsPages;
+            var selected = ListBoxSettingsCategories.SelectedIndex;
+            if (selected < 0 || selected >= pages.Length) return;
+
+            for (var i = 0; i < pages.Length; i++)
+            {
+                if (pages[i] == null) continue;
+                pages[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            // Each category starts from the top rather than inheriting the previous scroll offset.
+            SettingsScrollViewer?.ScrollToTop();
         }
 
         private void BtnThickness_Click(object sender, RoutedEventArgs e)
@@ -2977,6 +3019,244 @@ namespace ScreenInkMaster
 
         #endregion
 
+        #region Toolbar Button Visibility
+
+        /// <summary>
+        /// Every configurable floating toolbar button, paired with the toggle that owns
+        /// it and a getter/setter for its saved flag. Keeping the mapping in one place
+        /// means adding a button only needs one entry here plus the XAML toggle.
+        /// </summary>
+        private sealed class ToolbarButtonEntry
+        {
+            public iNKORE.UI.WPF.Modern.Controls.ToggleSwitch Toggle;
+            public UIElement[] Targets;
+            public Func<ToolbarButtons, bool> Read;
+            public Action<ToolbarButtons, bool> Write;
+        }
+
+        private ToolbarButtonEntry[] _toolbarButtonEntries;
+
+        private ToolbarButtonEntry[] ToolbarButtonEntries => _toolbarButtonEntries ?? (_toolbarButtonEntries = new[]
+        {
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarSettings,
+                Targets = new UIElement[] { SymbolIconSettingsButton },
+                Read = s => s.IsShowSettings, Write = (s, v) => s.IsShowSettings = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarPenColors,
+                Targets = new UIElement[] { BorderPenColorBlack, BorderPenColorRed, BorderPenColorGreen,
+                                            BorderPenColorBlue, BorderPenColorYellow, BorderPenColorWhite },
+                Read = s => s.IsShowPenColors, Write = (s, v) => s.IsShowPenColors = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarCustomColor,
+                Targets = new UIElement[] { BorderPenColorCustom },
+                Read = s => s.IsShowCustomColor, Write = (s, v) => s.IsShowCustomColor = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarHighlighter,
+                Targets = new UIElement[] { BorderHighlighterMode },
+                Read = s => s.IsShowHighlighter, Write = (s, v) => s.IsShowHighlighter = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarThickness,
+                Targets = new UIElement[] { PanelThicknessSlider },
+                Read = s => s.IsShowThicknessSlider, Write = (s, v) => s.IsShowThicknessSlider = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarShapes,
+                Targets = new UIElement[] { GridDrawShapeButton },
+                Read = s => s.IsShowShapes, Write = (s, v) => s.IsShowShapes = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarLaserPointer,
+                Targets = new UIElement[] { GridLaserPointerButton },
+                Read = s => s.IsShowLaserPointer, Write = (s, v) => s.IsShowLaserPointer = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarEraser,
+                Targets = new UIElement[] { GridEraserButton },
+                Read = s => s.IsShowEraser, Write = (s, v) => s.IsShowEraser = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarClear,
+                Targets = new UIElement[] { GridDeleteButton },
+                Read = s => s.IsShowClear, Write = (s, v) => s.IsShowClear = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarSelect,
+                Targets = new UIElement[] { SymbolIconSelect },
+                Read = s => s.IsShowSelect, Write = (s, v) => s.IsShowSelect = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarUndoRedo,
+                Targets = new UIElement[] { SymbolIconUndo, SymbolIconRedo },
+                Read = s => s.IsShowUndoRedo, Write = (s, v) => s.IsShowUndoRedo = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarGestureLock,
+                Targets = new UIElement[] { LockSmithSymbol },
+                Read = s => s.IsShowGestureLock, Write = (s, v) => s.IsShowGestureLock = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarWhiteboard,
+                Targets = new UIElement[] { GridWhiteboardButton },
+                Read = s => s.IsShowWhiteboard, Write = (s, v) => s.IsShowWhiteboard = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarScreenshot,
+                Targets = new UIElement[] { SymbolIconScreenshot },
+                Read = s => s.IsShowScreenshot, Write = (s, v) => s.IsShowScreenshot = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarQuickTools,
+                Targets = new UIElement[] { GridQuickToolsButton },
+                Read = s => s.IsShowQuickTools, Write = (s, v) => s.IsShowQuickTools = v
+            },
+            new ToolbarButtonEntry
+            {
+                Toggle = ToggleSwitchToolbarExit,
+                Targets = new UIElement[] { GridExitButtonMain, SymbolIconExitCanvas },
+                Read = s => s.IsShowExit, Write = (s, v) => s.IsShowExit = v
+            },
+        });
+
+        /// <summary>Stops the shared Toggled handler from firing while a preset is applied.</summary>
+        private bool isSyncingToolbarButtonToggles;
+
+        /// <summary>Pushes the saved per-button choices onto the toggles in Settings.</summary>
+        private void SyncToolbarButtonToggles()
+        {
+            if (Settings.ToolbarButtons == null) Settings.ToolbarButtons = new ToolbarButtons();
+
+            isSyncingToolbarButtonToggles = true;
+            try
+            {
+                foreach (var entry in ToolbarButtonEntries)
+                {
+                    if (entry.Toggle == null) continue;
+                    entry.Toggle.IsOn = entry.Read(Settings.ToolbarButtons);
+                }
+            }
+            finally
+            {
+                isSyncingToolbarButtonToggles = false;
+            }
+        }
+
+        /// <summary>
+        /// Applies the saved per-button choices to the floating toolbar. Hidden buttons
+        /// are collapsed so the surrounding SimpleStackPanel also drops their spacing,
+        /// then the bar is re-clamped because it just changed width.
+        /// </summary>
+        private void ApplyFloatingBarButtonVisibility()
+        {
+            if (StackPanelFloatingBar == null) return;
+            if (Settings.ToolbarButtons == null) Settings.ToolbarButtons = new ToolbarButtons();
+
+            try
+            {
+                foreach (var entry in ToolbarButtonEntries)
+                {
+                    var visibility = entry.Read(Settings.ToolbarButtons)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+
+                    foreach (var target in entry.Targets)
+                    {
+                        if (target == null) continue;
+                        target.Visibility = visibility;
+                    }
+                }
+
+                // The thickness control has two interchangeable layouts, so it needs a
+                // second pass to pick the one the user chose.
+                ApplyThicknessControlStyle();
+
+                // The bar is narrower or wider now, so its position may need re-clamping.
+                Dispatcher.BeginInvoke((Action)(() =>
+                {
+                    try
+                    {
+                        SetFloatingBarPosition(ViewboxFloatingBar.Margin.Left, ViewboxFloatingBar.Margin.Top);
+                        SyncRestoreButtonPositionFromToolbar();
+                    }
+                    catch { }
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.WriteLogToFile("ApplyFloatingBarButtonVisibility failed: " + ex.Message,
+                    LogHelper.LogType.Error);
+            }
+        }
+
+        /// <summary>Shared handler for every toggle in the "Toolbar buttons" section.</summary>
+        private void ToolbarButtonToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!isLoaded || isSyncingToolbarButtonToggles) return;
+            if (Settings.ToolbarButtons == null) Settings.ToolbarButtons = new ToolbarButtons();
+
+            foreach (var entry in ToolbarButtonEntries)
+            {
+                if (entry.Toggle == null) continue;
+                entry.Write(Settings.ToolbarButtons, entry.Toggle.IsOn);
+            }
+
+            SaveSettingsToFile();
+            ApplyFloatingBarButtonVisibility();
+        }
+
+        private void BtnToolbarButtonsShowAll_Click(object sender, RoutedEventArgs e)
+            => ApplyToolbarButtonPreset(new ToolbarButtons());
+
+        private void BtnToolbarButtonsEssentials_Click(object sender, RoutedEventArgs e)
+            => ApplyToolbarButtonPreset(new ToolbarButtons
+            {
+                IsShowSettings = true,
+                IsShowPenColors = true,
+                IsShowCustomColor = false,
+                IsShowHighlighter = false,
+                IsShowThicknessSlider = false,
+                IsShowEraser = true,
+                IsShowClear = true,
+                IsShowSelect = false,
+                IsShowLaserPointer = false,
+                IsShowShapes = false,
+                IsShowUndoRedo = true,
+                IsShowGestureLock = false,
+                IsShowWhiteboard = false,
+                IsShowScreenshot = false,
+                IsShowQuickTools = true,
+                IsShowExit = true,
+            });
+
+        private void ApplyToolbarButtonPreset(ToolbarButtons preset)
+        {
+            Settings.ToolbarButtons = preset;
+            SyncToolbarButtonToggles();
+            SaveSettingsToFile();
+            ApplyFloatingBarButtonVisibility();
+        }
+
+        #endregion
+
 
         private void ToggleSwitchShowButtonHideControl_Toggled(object sender, RoutedEventArgs e)
         {
@@ -3597,14 +3877,14 @@ namespace ScreenInkMaster
         {
             if (Settings.Canvas == null || string.IsNullOrEmpty(Settings.Canvas.EffectPenFavourite))
             {
-                ShowNotification("No favourite saved yet");
+                ShowNotification("No favourite saved yet", NoticeKind.Info);
                 return;
             }
 
             string[] parts = Settings.Canvas.EffectPenFavourite.Split('|');
             if (parts.Length < 4)
             {
-                ShowNotification("Favourite preset is unreadable");
+                ShowNotification("Favourite preset is unreadable", NoticeKind.Error);
                 return;
             }
 
@@ -3615,7 +3895,7 @@ namespace ScreenInkMaster
                 !double.TryParse(parts[2], out glow) ||
                 !double.TryParse(parts[3], out opacity))
             {
-                ShowNotification("Favourite preset is unreadable");
+                ShowNotification("Favourite preset is unreadable", NoticeKind.Error);
                 return;
             }
 
@@ -3796,7 +4076,7 @@ namespace ScreenInkMaster
             }
             catch (Exception ex)
             {
-                ShowNotification("Color Picker Error: " + ex.Message);
+                ShowNotification("Colour picker error: " + ex.Message, NoticeKind.Error);
             }
             HideSubPanels();
         }
@@ -3849,7 +4129,7 @@ namespace ScreenInkMaster
             }
             catch (Exception ex)
             {
-                ShowNotification("Failed to apply colour: " + ex.Message);
+                ShowNotification("Failed to apply colour: " + ex.Message, NoticeKind.Error);
             }
         }
 
@@ -3942,6 +4222,11 @@ namespace ScreenInkMaster
             if (TextBlockThicknessValue != null)
                 TextBlockThicknessValue.Text = thickness.ToString("0.#");
 
+            // The compact stepper shows the same number, so both layouts stay in step
+            // even while the other one is collapsed.
+            if (TextBlockThicknessValueCompact != null)
+                TextBlockThicknessValueCompact.Text = thickness.ToString("0.#");
+
             if (EllipseThicknessPreview != null)
             {
                 // Map 0.5 - 10 ink units onto a 3 - 16 px dot so the change stays visible.
@@ -3949,6 +4234,68 @@ namespace ScreenInkMaster
                 EllipseThicknessPreview.Width = size;
                 EllipseThicknessPreview.Height = size;
             }
+        }
+
+        // --- Compact thickness stepper (narrow alternative to the slider) ---
+
+        /// <summary>Thickness step used by the -/+ buttons, matching the slider's tick spacing.</summary>
+        private const double ThicknessButtonStep = 0.5;
+
+        private void BtnThicknessDecrease_Click(object sender, RoutedEventArgs e)
+            => StepFloatBarThickness(-ThicknessButtonStep);
+
+        private void BtnThicknessIncrease_Click(object sender, RoutedEventArgs e)
+            => StepFloatBarThickness(ThicknessButtonStep);
+
+        /// <summary>
+        /// Nudges the thickness by one step. Routing this through the slider's Value
+        /// keeps a single source of truth: its ValueChanged handler still does the
+        /// saving, cursor refresh and settings-panel syncing.
+        /// </summary>
+        private void StepFloatBarThickness(double delta)
+        {
+            if (FloatBarThicknessSlider == null) return;
+
+            double target = FloatBarThicknessSlider.Value + delta;
+            double clamped = ClampToSlider(FloatBarThicknessSlider, target);
+
+            // Already at an end stop, nothing to do.
+            if (Math.Abs(clamped - FloatBarThicknessSlider.Value) < 0.001) return;
+
+            FloatBarThicknessSlider.Value = clamped;
+        }
+
+        /// <summary>
+        /// Shows either the slider or the compact -/+ stepper, per the user's choice.
+        /// The unused panel is collapsed so it stops taking up toolbar width.
+        /// Runs after <see cref="ApplyFloatingBarButtonVisibility" /> and respects its
+        /// "hide the thickness control entirely" flag, which always wins.
+        /// </summary>
+        private void ApplyThicknessControlStyle()
+        {
+            bool showThickness = Settings.ToolbarButtons == null
+                                 || Settings.ToolbarButtons.IsShowThicknessSlider;
+            bool useButtons = Settings.Appearance != null
+                              && Settings.Appearance.IsUseCompactThicknessButtons;
+
+            if (PanelThicknessSlider != null)
+                PanelThicknessSlider.Visibility = showThickness && !useButtons
+                    ? Visibility.Visible : Visibility.Collapsed;
+
+            if (PanelThicknessButtons != null)
+                PanelThicknessButtons.Visibility = showThickness && useButtons
+                    ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void ToggleSwitchCompactThicknessButtons_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (!isLoaded) return;
+
+            Settings.Appearance.IsUseCompactThicknessButtons = ToggleSwitchCompactThicknessButtons.IsOn;
+            SaveSettingsToFile();
+
+            // Goes through the shared path so the bar is re-clamped after its width changes.
+            ApplyFloatingBarButtonVisibility();
         }
 
         // --- Whiteboard Background Selector ---
@@ -5415,6 +5762,7 @@ namespace ScreenInkMaster
             else
             {
                 BorderDrawShape.Visibility = Visibility.Visible;
+                KeepPopOutInsideWindow(BorderDrawShape);
             }
         }
 
@@ -7426,7 +7774,7 @@ namespace ScreenInkMaster
                         BtnColorBlue.Background = new SolidColorBrush(StringToColor(lightColors[2]));
                         BtnColorYellow.Background = new SolidColorBrush(StringToColor(lightColors[3]));
                     }
-                    catch (Exception) { ShowNotification("Error reading light pen color configuration"); }
+                    catch (Exception) { ShowNotification("Could not read the light pen colour settings", NoticeKind.Error); }
                 }
                 else
                 {
@@ -7448,7 +7796,7 @@ namespace ScreenInkMaster
                         BtnColorBlue.Background = new SolidColorBrush(StringToColor(darkColors[2]));
                         BtnColorYellow.Background = new SolidColorBrush(StringToColor(darkColors[3]));
                     }
-                    catch (Exception) { ShowNotification("Error reading dark pen color configuration"); }
+                    catch (Exception) { ShowNotification("Could not read the dark pen colour settings", NoticeKind.Error); }
                 }
                 else
                 {
@@ -8015,7 +8363,7 @@ namespace ScreenInkMaster
                 {
                     if (!isHideNotification)
                     {
-                        ShowNotification("Failed to save screenshot");
+                        ShowNotification("Failed to save screenshot", NoticeKind.Error);
                     }
                 }
 
@@ -8100,9 +8448,60 @@ namespace ScreenInkMaster
             (Application.Current?.Windows.Cast<Window>().FirstOrDefault(window => window is MainWindow) as MainWindow)?.ShowNotification(notice, isShowImmediately);
         }
 
+        /// <summary>
+        /// A grey pill made a failure look identical to a success, so the icon and
+        /// its colour now carry the severity.
+        /// </summary>
+        private void ApplyNoticeStyle(NoticeKind kind)
+        {
+            if (SymbolIconNotice == null || BorderNotification == null) return;
+
+            switch (kind)
+            {
+                case NoticeKind.Error:
+                    SymbolIconNotice.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Important;
+                    SymbolIconNotice.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80));
+                    BorderNotification.BorderBrush = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0x8A, 0x80));
+                    break;
+
+                case NoticeKind.Info:
+                    SymbolIconNotice.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Help;
+                    SymbolIconNotice.Foreground = new SolidColorBrush(Color.FromRgb(0x8A, 0xB4, 0xF8));
+                    BorderNotification.BorderBrush = new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF));
+                    break;
+
+                default:
+                    SymbolIconNotice.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Accept;
+                    SymbolIconNotice.Foreground = new SolidColorBrush(Color.FromRgb(0x6F, 0xD4, 0x8A));
+                    BorderNotification.BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
+                    break;
+            }
+
+            System.Windows.Automation.AutomationProperties.SetName(GridNotifications,
+                kind == NoticeKind.Error ? "Error notification" : "Notification");
+        }
+
+        /// <summary>How a toast should read to the user.</summary>
+        public enum NoticeKind
+        {
+            /// <summary>Something worked, or a setting changed.</summary>
+            Success,
+
+            /// <summary>Neutral information that needs no action.</summary>
+            Info,
+
+            /// <summary>Something did not work.</summary>
+            Error
+        }
+
         public void ShowNotification(string notice, bool isShowImmediately = true)
+            => ShowNotification(notice, NoticeKind.Success, isShowImmediately);
+
+        public void ShowNotification(string notice, NoticeKind kind, bool isShowImmediately = true)
         {
             lastNotificationShowTime = Environment.TickCount;
+
+            ApplyNoticeStyle(kind);
 
             GridNotifications.Visibility = Visibility.Visible;
             //GridNotifications.Opacity = 1;
@@ -8231,7 +8630,7 @@ namespace ScreenInkMaster
                 }
                 catch (Exception ex)
                 {
-                    ShowNotification("Color Picker Error: " + ex.Message);
+                    ShowNotification("Colour picker error: " + ex.Message, NoticeKind.Error);
                 }
             };
             menu.Items.Add(changeItem);
@@ -8324,7 +8723,7 @@ namespace ScreenInkMaster
             int visibleCount = borders.Count(b => b.Visibility == Visibility.Visible);
             if (visibleCount <= 1)
             {
-                ShowNotification("At least one colour must stay on the toolbar");
+                ShowNotification("At least one colour must stay on the toolbar", NoticeKind.Info);
                 return;
             }
 
@@ -8525,10 +8924,11 @@ namespace ScreenInkMaster
 
                 if (BtnPPTSlideShowEnd.Visibility == Visibility.Visible)
                 {
-                    if (ViewboxFloatingBar.Margin == new Thickness((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60, -2000, -200))
+                    // Only re-dock the toolbar if the user has not moved it themselves.
+                    if (IsFloatingBarAtDefaultPosition())
                     {
                         await Task.Delay(100);
-                        SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
+                        MoveFloatingBarToDefaultPosition();
                     }
                 }
             }
@@ -8606,15 +9006,10 @@ namespace ScreenInkMaster
                 {
                     pointPPT = new Point(ViewboxFloatingBar.Margin.Left, ViewboxFloatingBar.Margin.Top);
                 }
-                //ViewboxFloatingBar.Margin = new Thickness(10, SystemParameters.PrimaryScreenHeight - 60, -2000, -200);
-
                 new Thread(new ThreadStart(() =>
                 {
                     Thread.Sleep(100);
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
-                    });
+                    Application.Current.Dispatcher.Invoke(MoveFloatingBarToDefaultPosition);
                 })).Start();
                 // Keep whatever colour the user is currently drawing with.
                 // (Previously this forced black on a white board / white on a dark board.)
@@ -8637,10 +9032,7 @@ namespace ScreenInkMaster
                     new Thread(new ThreadStart(() =>
                     {
                         Thread.Sleep(100);
-                        Application.Current.Dispatcher.Invoke(() =>
-                        {
-                            SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
-                        });
+                        Application.Current.Dispatcher.Invoke(MoveFloatingBarToDefaultPosition);
                     })).Start();
                 }
                 // Keep the current colour when leaving board mode too
@@ -8802,6 +9194,7 @@ namespace ScreenInkMaster
             else
             {
                 BorderTools.Visibility = Visibility.Visible;
+                KeepPopOutInsideWindow(BorderTools);
             }
         }
 
@@ -8906,24 +9299,32 @@ namespace ScreenInkMaster
             }
         }
 
-        /// <summary>Toolbar position ka single writer. Collapsed hone par restore button bhi sync rehta hai.</summary>
+        /// <summary>Toolbar position ka single writer. Collapsed hone par restore button bhi sync rehta hai.
+        /// Position ko screen ke andar clamp kiya jata hai taki toolbar kabhi bahar na chala jaye.</summary>
         private void SetFloatingBarPosition(double left, double top)
         {
-            ViewboxFloatingBar.Margin = new Thickness(left, top, -2000, -200);
+            var clamped = ClampFloatingBarPosition(ViewboxFloatingBar, left, top);
+
+            ViewboxFloatingBar.Margin = new Thickness(clamped.X, clamped.Y, -2000, -200);
             if (isFloatingToolbarCollapsed)
-                ViewboxFloatingBarRestore.Margin = new Thickness(left, top, -2000, -200);
+                ViewboxFloatingBarRestore.Margin = new Thickness(clamped.X, clamped.Y, -2000, -200);
         }
 
         private void SetRestoreButtonPosition(double left, double top)
-            => ViewboxFloatingBarRestore.Margin = new Thickness(left, top, -2000, -200);
+        {
+            var clamped = ClampFloatingBarPosition(ViewboxFloatingBarRestore, left, top);
+            ViewboxFloatingBarRestore.Margin = new Thickness(clamped.X, clamped.Y, -2000, -200);
+        }
 
         private void SyncRestoreButtonPositionFromToolbar()
             => SetRestoreButtonPosition(ViewboxFloatingBar.Margin.Left, ViewboxFloatingBar.Margin.Top);
 
         private void SyncToolbarPositionFromRestoreButton()
-            => ViewboxFloatingBar.Margin = new Thickness(
-                   ViewboxFloatingBarRestore.Margin.Left, ViewboxFloatingBarRestore.Margin.Top,
-                   -2000, -200);
+        {
+            var clamped = ClampFloatingBarPosition(ViewboxFloatingBar,
+                ViewboxFloatingBarRestore.Margin.Left, ViewboxFloatingBarRestore.Margin.Top);
+            ViewboxFloatingBar.Margin = new Thickness(clamped.X, clamped.Y, -2000, -200);
+        }
 
         private void SyncRestoreButtonScale()
         {
@@ -9054,6 +9455,15 @@ namespace ScreenInkMaster
             SymbolIconEmoji.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Emoji;
         }
 
+        /// <summary>Keyboard equivalent of tapping the fold handle.</summary>
+        private void FloatingBarFoldButton_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key != Key.Enter && e.Key != Key.Space) return;
+
+            e.Handled = true;
+            SymbolIconEmoji_MouseUp(sender, null);
+        }
+
         void RestoreFloatingBarButton_MouseDown(object sender, MouseButtonEventArgs e)
             => BeginFloatingBarDrag(ViewboxFloatingBarRestore, e);
 
@@ -9092,9 +9502,10 @@ namespace ScreenInkMaster
             GridForFloatingBarDraging.Visibility = Visibility.Collapsed;              // R3.5
             SymbolIconEmoji.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Emoji2;
 
-            // Click == press aur release exactly same point par (existing rule).
+            // Click == press aur release lagbhag same point par. Finger/stylus tap
+            // hamesha 1-2 px shift hota hai, isliye exact match nahi chalega (R3.3).
             bool isClick = e is null
-                           || (downPos.X == e.GetPosition(null).X && downPos.Y == e.GetPosition(null).Y);
+                           || IsTapWithinClickTolerance(downPos, e.GetPosition(null));
             if (!isClick) return;                                                     // R3.3
 
             if (ReferenceEquals(target, ViewboxFloatingBarRestore) || isFloatingToolbarCollapsed)
@@ -9207,15 +9618,40 @@ namespace ScreenInkMaster
             }
             catch
             {
-                ShowNotification("Failed to save ink");
+                ShowNotification("Failed to save ink", NoticeKind.Error);
             }
         }
 
         private void SymbolIconPin_MouseUp(object sender, MouseButtonEventArgs e)
         {
             _lockSmith = !_lockSmith;
-            if (_lockSmith) LockSmithSymbol.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.UnPin;
-            else LockSmithSymbol.Symbol = iNKORE.UI.WPF.Modern.Controls.Symbol.Pin;
+            UpdateGestureLockAffordance();
+
+            // Nothing on screen changes when gestures are locked, so say so explicitly.
+            ShowNotification(_lockSmith
+                ? "Two-finger gestures locked"
+                : "Two-finger gestures enabled");
+        }
+
+        /// <summary>
+        /// Keeps the gesture lock icon, tooltip and accessible name in step with
+        /// <see cref="_lockSmith" />. The button has no visible label, so the tooltip
+        /// is the only thing that explains what it does.
+        /// </summary>
+        private void UpdateGestureLockAffordance()
+        {
+            if (LockSmithSymbol == null) return;
+
+            LockSmithSymbol.Symbol = _lockSmith
+                ? iNKORE.UI.WPF.Modern.Controls.Symbol.UnPin
+                : iNKORE.UI.WPF.Modern.Controls.Symbol.Pin;
+
+            LockSmithSymbol.ToolTip = _lockSmith
+                ? "Two-finger gestures are locked. Tap to allow them again."
+                : "Two-finger gestures are on. Tap to lock them.";
+
+            System.Windows.Automation.AutomationProperties.SetName(LockSmithSymbol,
+                _lockSmith ? "Unlock two-finger gestures" : "Lock two-finger gestures");
         }
 
         private void SymbolIconOpenStrokes_MouseUp(object sender, MouseButtonEventArgs e)
@@ -9269,7 +9705,7 @@ namespace ScreenInkMaster
                 }
                 catch
                 {
-                    ShowNotification("Failed to open ink");
+                    ShowNotification("Failed to open ink", NoticeKind.Error);
                 }
             }
         }

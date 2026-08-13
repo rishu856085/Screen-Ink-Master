@@ -291,10 +291,7 @@ namespace ScreenInkMaster
             new Thread(new ThreadStart(() =>
             {
                 Thread.Sleep(100);
-                Application.Current.Dispatcher.Invoke(() =>
-                {
-                    SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
-                });
+                Application.Current.Dispatcher.Invoke(MoveFloatingBarToDefaultPosition);
             })).Start();
         }
 
@@ -520,10 +517,11 @@ namespace ScreenInkMaster
             _powerPointAutomation.TryShowSlideNavigation();
             if (BtnPPTSlideShowEnd.Visibility == Visibility.Visible)
             {
-                if (ViewboxFloatingBar.Margin == new Thickness((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60, -2000, -200))
+                // Only re-dock the toolbar if the user has not moved it themselves.
+                if (IsFloatingBarAtDefaultPosition())
                 {
                     await Task.Delay(100);
-                    SetFloatingBarPosition((SystemParameters.PrimaryScreenWidth - ViewboxFloatingBar.ActualWidth) / 2, SystemParameters.PrimaryScreenHeight - 60);
+                    MoveFloatingBarToDefaultPosition();
                 }
             }
         }

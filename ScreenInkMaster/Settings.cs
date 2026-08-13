@@ -20,6 +20,49 @@ namespace ScreenInkMaster
         public InkToShape InkToShape { get; set; } = new InkToShape();
         [JsonProperty("startup")]
         public Startup Startup { get; set; } = new Startup();
+        [JsonProperty("toolbarButtons")]
+        public ToolbarButtons ToolbarButtons { get; set; } = new ToolbarButtons();
+    }
+
+    /// <summary>
+    /// Per-button visibility for the floating toolbar. The mode switch (pen / mouse)
+    /// and the collapse button are deliberately not configurable, otherwise the user
+    /// could hide the only way back out of a mode.
+    /// </summary>
+    public class ToolbarButtons
+    {
+        [JsonProperty("isShowSettings")]
+        public bool IsShowSettings { get; set; } = true;
+        [JsonProperty("isShowPenColors")]
+        public bool IsShowPenColors { get; set; } = true;
+        [JsonProperty("isShowCustomColor")]
+        public bool IsShowCustomColor { get; set; } = true;
+        [JsonProperty("isShowHighlighter")]
+        public bool IsShowHighlighter { get; set; } = true;
+        [JsonProperty("isShowThicknessSlider")]
+        public bool IsShowThicknessSlider { get; set; } = true;
+        [JsonProperty("isShowEraser")]
+        public bool IsShowEraser { get; set; } = true;
+        [JsonProperty("isShowClear")]
+        public bool IsShowClear { get; set; } = true;
+        [JsonProperty("isShowSelect")]
+        public bool IsShowSelect { get; set; } = true;
+        [JsonProperty("isShowLaserPointer")]
+        public bool IsShowLaserPointer { get; set; } = true;
+        [JsonProperty("isShowShapes")]
+        public bool IsShowShapes { get; set; } = true;
+        [JsonProperty("isShowUndoRedo")]
+        public bool IsShowUndoRedo { get; set; } = true;
+        [JsonProperty("isShowGestureLock")]
+        public bool IsShowGestureLock { get; set; } = true;
+        [JsonProperty("isShowWhiteboard")]
+        public bool IsShowWhiteboard { get; set; } = true;
+        [JsonProperty("isShowScreenshot")]
+        public bool IsShowScreenshot { get; set; } = true;
+        [JsonProperty("isShowQuickTools")]
+        public bool IsShowQuickTools { get; set; } = true;
+        [JsonProperty("isShowExit")]
+        public bool IsShowExit { get; set; } = true;
     }
 
     public class Canvas
@@ -142,6 +185,13 @@ namespace ScreenInkMaster
         public bool IsShowModeFingerToggleSwitch { get; set; } = true;
         [JsonProperty("isAlwaysUnfoldFloatingBar")]
         public bool IsAlwaysUnfoldFloatingBar { get; set; } = false;
+        /// <summary>
+        /// How pen thickness is adjusted on the floating toolbar. When true the bar
+        /// shows a compact -/+ stepper, which is roughly 70px narrower than the slider.
+        /// When false the draggable slider is shown instead.
+        /// </summary>
+        [JsonProperty("isUseCompactThicknessButtons")]
+        public bool IsUseCompactThicknessButtons { get; set; } = true;
         /// <summary>
         /// Toolbar background opacity, 0.1 - 1.0. Default matches the theme's
         /// translucent look (#9F alpha ~ 62%). 1.0 gives a fully solid bar.

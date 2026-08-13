@@ -448,33 +448,70 @@
 
         <Border Name="BorderSettings" Background="White" BorderBrush="Black"
                 BorderThickness="1" CornerRadius="10" ui:ThemeManager.RequestedTheme="Light"
-                Width="400" HorizontalAlignment="Center"
+                Width="760" HorizontalAlignment="Center"
                 Margin="0,80,0,120" Visibility="Visible">
             <Grid>
-                <ui:ScrollViewerEx Margin="0,60,0,50" VerticalScrollBarVisibility="Auto"
-                              PanningMode="VerticalOnly" ui:ThemeManager.RequestedTheme="Light"
-                              ManipulationBoundaryFeedback="SCManipulationBoundaryFeedback">
-                    <StackPanel Margin="20,20,10,20">
-                        <TextBlock FontSize="14" Margin="0,0,0,0"
-                                   Text="*Settings are saved automatically. Click the Settings button again to close this page."/>
-                        <TextBlock FontSize="14" Margin="0,0,0,12"
-                                   Text="*Some settings may require a restart to take effect."/>
-                        <GroupBox Header="Behavior">
+                <Grid Margin="0,60,0,50">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="188"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Category navigation -->
+                    <ListBox Name="ListBoxSettingsCategories" Grid.Column="0"
+                             Margin="14,4,0,10" Padding="0,4"
+                             BorderThickness="1" BorderBrush="#FFE2E2E8" Background="#FFF7F7FA"
+                             FontFamily="Microsoft YaHei UI" FontSize="14"
+                             SelectedIndex="0"
+                             HorizontalContentAlignment="Stretch"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             SelectionChanged="ListBoxSettingsCategories_SelectionChanged">
+                        <ListBoxItem Content="General" Padding="12,9"/>
+                        <ListBoxItem Content="Pens &amp; Ink" Padding="12,9"/>
+                        <ListBoxItem Content="Canvas &amp; Eraser" Padding="12,9"/>
+                        <ListBoxItem Content="Touch Gestures" Padding="12,9"/>
+                        <ListBoxItem Content="Shape Recognition" Padding="12,9"/>
+                        <ListBoxItem Content="Appearance" Padding="12,9"/>
+                        <ListBoxItem Content="Toolbar" Padding="12,9"/>
+                        <ListBoxItem Content="Presentation" Padding="12,9"/>
+                        <ListBoxItem Content="Advanced" Padding="12,9"/>
+                        <ListBoxItem Content="About" Padding="12,9"/>
+                    </ListBox>
+
+                    <ui:ScrollViewerEx Name="SettingsScrollViewer" Grid.Column="1"
+                                  VerticalScrollBarVisibility="Auto"
+                                  PanningMode="VerticalOnly" ui:ThemeManager.RequestedTheme="Light"
+                                  ManipulationBoundaryFeedback="SCManipulationBoundaryFeedback">
+                    <Grid Margin="20,4,10,20">
+
+                        <!-- ========== General ========== -->
+                        <StackPanel Name="SettingsPageGeneral">
+                        <TextBlock FontSize="14" Margin="0,0,0,12" TextWrapping="Wrap"
+                                   Foreground="#666666"
+                                   Text="Changes are saved automatically. A few options are marked as needing a restart."/>
+                        <GroupBox Header="Startup">
                             <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchRunAtStartup" Header="Start Screen Ink Master when I sign in" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchRunAtStartup_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoHideCanvas" Header="Start with the canvas hidden" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoHideCanvas_Toggled"/>
+                                <TextBlock Text="The app stays in the toolbar and does not capture the screen until you pick a pen." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoEnterModeFinger" Header="Start in finger mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoEnterModeFinger_Toggled"/>
+                                <TextBlock Text="Draw with a fingertip instead of requiring a stylus." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Restart or exit">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Use Restart after changing a setting that says it needs a restart." TextWrapping="Wrap" Foreground="#666666"/>
                                 <ui:SimpleStackPanel Spacing="12" Orientation="Horizontal">
                                     <Button Content="Restart Now" Width="168" FontFamily="Microsoft YaHei UI" Click="BtnRestart_Click" Margin="0,0,0,10"/>
                                     <Button Content="Exit Now" Width="168" FontFamily="Microsoft YaHei UI" Click="BtnExit_Click" Margin="0,0,0,10"/>
                                 </ui:SimpleStackPanel>
-                                <ui:ToggleSwitch Name="ToggleSwitchRunAtStartup" Header="Run at Startup" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchRunAtStartup_Toggled"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Header="Startup">
-                            <ui:SimpleStackPanel Spacing="12">
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoHideCanvas" Header="Auto-hide Canvas" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoHideCanvas_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoEnterModeFinger" Header="Auto-enter Finger Mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoEnterModeFinger_Toggled"/>
-                            </ui:SimpleStackPanel>
-                        </GroupBox>
-                        <GroupBox Header="Canvas">
+                        </StackPanel>
+
+                        <!-- ========== Pens & Ink ========== -->
+                        <StackPanel Name="SettingsPagePens" Visibility="Collapsed">
+                        <GroupBox Header="Pen">
                             <ui:SimpleStackPanel Spacing="12">
                                 <StackPanel Orientation="Horizontal">
                                     <Slider x:Name="InkWidthSlider" 
@@ -489,6 +526,37 @@
                                                VerticalAlignment="Bottom" Margin="10,0,0,8"
                                                FontSize="14"/>
                                 </StackPanel>
+                                <TextBlock Text="Stroke Shape" FontFamily="Microsoft YaHei UI" FontSize="14"/>
+                                <ComboBox Name="ComboBoxPenStyle" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxPenStyle_SelectionChanged">
+                                    <ComboBoxItem Content="Tapered ends (based on stroke shape)" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Tapered ends (based on drawing speed)" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Uniform width" FontFamily="Microsoft YaHei UI"/>
+                                </ComboBox>
+                                <TextBlock Text="Tapered ends make strokes look closer to a real pen. Uniform width keeps every stroke the same thickness." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Ink transparency">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Ink Opacity" FontFamily="Microsoft YaHei UI" FontSize="14"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Slider x:Name="InkOpacitySlider" 
+                                            HorizontalAlignment="Left"
+                                            Minimum="10" Maximum="100"
+                                            Width="330" FontFamily="Microsoft YaHei UI"
+                                            IsSnapToTickEnabled="True" Value="100"
+                                            TickFrequency="5" TickPlacement="Both"
+                                            ValueChanged="InkOpacitySlider_ValueChanged"/>
+                                    <TextBlock Text="{Binding Value, ElementName=InkOpacitySlider, Mode=OneWay, StringFormat={}{0}%}"
+                                               VerticalAlignment="Bottom" Margin="10,0,0,8"
+                                               FontSize="14"/>
+                                </StackPanel>
+                                <TextBlock Text="Lower values let the screen show through the ink." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchHighlighterMode" Header="Highlighter mode" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHighlighterMode_Toggled"/>
+                                <TextBlock Text="A one-tap shortcut that drops ink opacity to 50% for marking over text. Turning it off restores the opacity above." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Pen cursor">
+                            <ui:SimpleStackPanel Spacing="12">
                                 <ui:ToggleSwitch Name="ToggleSwitchShowCursor" Header="Show Pen Cursor" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowCursor_Toggled"/>
                                 <!-- Premium pen cursor gallery -->
                                 <TextBlock Text="Pen Cursor Design" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,4,0,0"/>
@@ -504,8 +572,11 @@
                                     <ComboBoxItem Content="Extra Large" FontFamily="Microsoft YaHei UI"/>
                                 </ComboBox>
                                 <ui:ToggleSwitch Name="ToggleSwitchPenCursorFollowsColor" Header="Match Cursor to Pen Colour" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchPenCursorFollowsColor_Toggled"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Effect pens">
+                            <ui:SimpleStackPanel Spacing="12">
                                 <!-- Premium effect pens: Rainbow / Neon / Glow -->
-                                <TextBlock Text="Premium Pens" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
                                 <TextBlock Text="Rainbow draws a multi colour gradient, Neon adds a bright core with an outer glow, Glow gives a soft halo. Eraser, selection and saving keep working as usual." TextWrapping="Wrap" Foreground="#666666"/>
                                 <Border Background="#FFF7F7FA" BorderBrush="#FFE2E2E8" BorderThickness="1" CornerRadius="8" Padding="4">
                                     <WrapPanel Name="EffectPenGalleryPanel" Orientation="Horizontal"/>
@@ -558,14 +629,20 @@
                                     <TextBlock Name="TextBlockEffectPenFavourite" Text="No favourite saved"
                                                VerticalAlignment="Center" Foreground="#666666"/>
                                 </ui:SimpleStackPanel>
-                                <TextBlock Text="Pen Style" FontFamily="Microsoft YaHei UI" FontSize="14"/>
-                                <ComboBox Name="ComboBoxPenStyle" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxPenStyle_SelectionChanged">
-                                    <ComboBoxItem Content="Simulated Tip (calculated from ink tail)" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="Simulated Tip (calculated from speed)" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="No Tip Effect"  FontFamily="Microsoft YaHei UI"/>
-                                </ComboBox>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== Canvas & Eraser ========== -->
+                        <StackPanel Name="SettingsPageCanvas" Visibility="Collapsed">
+                        <GroupBox Header="Input">
+                            <ui:SimpleStackPanel Spacing="12">
                                 <ui:ToggleSwitch Header="Finger Mode" IsOn="{Binding ElementName=ToggleSwitchModeFinger, Path=IsOn}" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off"/>
-                                <TextBlock Text="This option only applies to screens that support touch area detection" TextWrapping="Wrap" Foreground="#666666"/>
+                                <TextBlock Text="Lets you draw with a fingertip. Only works on screens that report touch contact size." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Eraser">
+                            <ui:SimpleStackPanel Spacing="12">
                                 <TextBlock Text="Eraser Mode"  FontFamily="Microsoft YaHei UI" FontSize="14"/>
                                 <ComboBox Name="ComboBoxEraserType" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxEraserType_OnSelectionChanged">
                                     <ComboBoxItem Content="Toggle" FontFamily="Microsoft YaHei UI"/>
@@ -580,72 +657,86 @@
                                     <ComboBoxItem Content="Medium-Large"  FontFamily="Microsoft YaHei UI"/>
                                     <ComboBoxItem Content="Large"  FontFamily="Microsoft YaHei UI"/>
                                 </ComboBox>
-                                <ui:ToggleSwitch Name="ToggleSwitchHideStrokeWhenSelecting" Header="Hide Ink After Exiting Canvas Mode" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHideStrokeWhenSelecting_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchHideStrokeWhenToolbarCollapsed" Header="Hide Ink When Toolbar Collapsed" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHideStrokeWhenToolbarCollapsed_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchUsingWhiteboard" Header="Use Whiteboard (White Background)" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchUsingWhiteboard_Toggled"/>
-                                <TextBlock Text="Keep Hyperbola Asymptotes" FontFamily="Microsoft YaHei UI" FontSize="14"/>
-                                <ComboBox Name="ComboBoxHyperbolaAsymptoteOption" FontFamily="Microsoft YaHei UI" SelectedIndex="2" SelectionChanged="ComboBoxHyperbolaAsymptoteOption_SelectionChanged">
-                                    <ComboBoxItem Content="Yes" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="No" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="Ask Each Time" FontFamily="Microsoft YaHei UI"/>
-                                </ComboBox>
-                                <!-- Pen Opacity / Transparency Control -->
-                                <TextBlock Text="Pen Opacity" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Slider x:Name="InkOpacitySlider" 
-                                            HorizontalAlignment="Left"
-                                            Minimum="10" Maximum="100"
-                                            Width="330" FontFamily="Microsoft YaHei UI"
-                                            IsSnapToTickEnabled="True" Value="100"
-                                            TickFrequency="5" TickPlacement="Both"
-                                            ValueChanged="InkOpacitySlider_ValueChanged"/>
-                                    <TextBlock Text="{Binding Value, ElementName=InkOpacitySlider, Mode=OneWay, StringFormat={}{0}%}"
-                                               VerticalAlignment="Bottom" Margin="10,0,0,8"
-                                               FontSize="14"/>
-                                </StackPanel>
-                                <TextBlock Text="Lower opacity creates highlighter-like semi-transparent ink" TextWrapping="Wrap" Foreground="#666666"/>
-                                <!-- Highlighter Mode Toggle -->
-                                <ui:ToggleSwitch Name="ToggleSwitchHighlighterMode" Header="Highlighter Mode (50% Opacity)" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHighlighterMode_Toggled"/>
-                                <TextBlock Text="Quick semi-transparent highlighter mode for marking text" TextWrapping="Wrap" Foreground="#666666"/>
-                                <!-- Whiteboard Background Color -->
-                                <TextBlock Text="Whiteboard Background" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Whiteboard">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchUsingWhiteboard" Header="Whiteboard mode" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchUsingWhiteboard_Toggled"/>
+                                <TextBlock Text="Replaces the see-through screen overlay with a solid board to write on." TextWrapping="Wrap" Foreground="#666666"/>
+                                <TextBlock Text="Board Background" FontFamily="Microsoft YaHei UI" FontSize="14"/>
                                 <ComboBox Name="ComboBoxWhiteboardBackground" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxWhiteboardBackground_SelectionChanged">
                                     <ComboBoxItem Content="White" FontFamily="Microsoft YaHei UI"/>
                                     <ComboBoxItem Content="Black (Dark Mode)" FontFamily="Microsoft YaHei UI"/>
                                     <ComboBoxItem Content="Green (Chalkboard)" FontFamily="Microsoft YaHei UI"/>
                                     <ComboBoxItem Content="Grid Paper" FontFamily="Microsoft YaHei UI"/>
                                 </ComboBox>
-                                <TextBlock Text="Changes the whiteboard background style when board mode is active" TextWrapping="Wrap" Foreground="#666666"/>
+                                <TextBlock Text="Applies while whiteboard mode is on." TextWrapping="Wrap" Foreground="#666666"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Header="Gestures">
+                        <GroupBox Header="When you leave the canvas">
                             <ui:SimpleStackPanel Spacing="12">
-                                <ui:ToggleSwitch Name="ToggleSwitchDisableLockSmithByDefault" Header="Enable Two-finger Gestures by Default" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchDisableLockSmithByDefault_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerZoom" Header="Allow Two-finger Zoom" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerZoom_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerTranslate" Header="Allow Two-finger Pan" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerTranslate_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerRotation" Header="Allow Two-finger Rotation" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerRotation_Toggled"/>
-                                <TextBlock Text="Allow two-finger or multi-finger zoom on selected ink (not affected by the rotation setting)" TextWrapping="Wrap" Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerRotationOnSelection" Header="Allow Two-finger Rotation on Selected Ink" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerRotation_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchHideStrokeWhenSelecting" Header="Hide ink when I switch back to the mouse" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHideStrokeWhenSelecting_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchHideStrokeWhenToolbarCollapsed" Header="Hide ink when the toolbar is folded" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchHideStrokeWhenToolbarCollapsed_Toggled"/>
+                                <TextBlock Text="Ink is kept, only hidden. Pick a pen or unfold the toolbar to bring it back. Slideshow behaviour is set separately under Presentation." TextWrapping="Wrap" Foreground="#666666"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Name="GroupBoxInkRecognition" Header="Ink Recognition (Beta)">
+                        <GroupBox Header="Maths shapes">
                             <ui:SimpleStackPanel Spacing="12">
-                                <TextBlock Text="Recognizes circles, ellipses, triangles, rectangles and straight lines, then&#x000A;redraws them as clean shapes with an even line width." Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableInkToShape" Header="Enable Ink Recognition" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableInkToShape_Toggled" IsOn="True"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchLineStraighten" Header="Straighten Freehand Lines" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchLineStraighten_Toggled" IsOn="True"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoSelectRecognizedShape" Header="Select Shape After Recognition" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSelectRecognizedShape_Toggled" IsOn="True"/>
-                <ui:ToggleSwitch Name="ToggleSwitchUprightRecognizedShape" Header="Straighten Shape to 0°" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchUprightRecognizedShape_Toggled" IsOn="True"/>
+                                <TextBlock Text="Keep hyperbola guide lines" FontFamily="Microsoft YaHei UI" FontSize="14"/>
+                                <ComboBox Name="ComboBoxHyperbolaAsymptoteOption" FontFamily="Microsoft YaHei UI" SelectedIndex="2" SelectionChanged="ComboBoxHyperbolaAsymptoteOption_SelectionChanged">
+                                    <ComboBoxItem Content="Yes" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="No" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Ask Each Time" FontFamily="Microsoft YaHei UI"/>
+                                </ComboBox>
+                                <TextBlock Text="After drawing a hyperbola, choose whether its two diagonal guide lines stay on the canvas." TextWrapping="Wrap" Foreground="#666666"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Name="GroupBoxAppearance" Header="Appearance">
+                        </StackPanel>
+
+                        <!-- ========== Touch Gestures ========== -->
+                        <StackPanel Name="SettingsPageGestures" Visibility="Collapsed">
+                        <GroupBox Header="Two-finger gestures">
                             <ui:SimpleStackPanel Spacing="12">
-                                <ui:ToggleSwitch Name="ToggleSwitchTransparentButtonBackground" Header="Semi-transparent Button Background" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchTransparentButtonBackground_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonExit" Header="Show Exit Button" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonExit_Toggled"/>
-                                <Button Content="Exit Now" Width="120" Visibility="Collapsed" FontFamily="Microsoft YaHei UI" Click="BtnExit_Click" Margin="0,0,0,10"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonEraser" Header="Show Eraser Button" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonEraser_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonHideControl" Header="Show Toggle Controls Button" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonHideControl_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonLRSwitch" Header="Show Switch Sides Button" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonLRSwitch_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonModeFinger" Header="Show Finger Mode Toggle" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonModeFinger_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchDisableLockSmithByDefault" Header="Enable two-finger gestures" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchDisableLockSmithByDefault_Toggled"/>
+                                <TextBlock Text="Master switch. Turn this off and the canvas ignores all two-finger input." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerZoom" Header="Pinch to zoom the canvas" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerZoom_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerTranslate" Header="Drag to pan the canvas" FontFamily="Microsoft YaHei UI" IsOn="True" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerTranslate_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerRotation" Header="Twist to rotate the canvas" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerRotation_Toggled"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Gestures on selected ink">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerRotationOnSelection" Header="Twist to rotate selected ink" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerRotation_Toggled"/>
+                                <TextBlock Text="Applies to a selection only, so it is independent of canvas rotation above. Pinching to resize a selection always works." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== Shape Recognition ========== -->
+                        <StackPanel Name="SettingsPageShapes" Visibility="Collapsed">
+                        <GroupBox Name="GroupBoxInkRecognition" Header="Shape Recognition (Beta)">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Rough circles, ellipses, triangles, rectangles and lines are redrawn as clean shapes with an even line width." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableInkToShape" Header="Tidy up shapes as I draw them" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableInkToShape_Toggled" IsOn="True"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchLineStraighten" Header="Straighten freehand lines" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchLineStraighten_Toggled" IsOn="True"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoSelectRecognizedShape" Header="Select the shape after tidying it up" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSelectRecognizedShape_Toggled" IsOn="True"/>
+                                <TextBlock Text="Handy if you usually want to move or resize the shape right after drawing it." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchUprightRecognizedShape" Header="Level the shape (remove any tilt)" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchUprightRecognizedShape_Toggled" IsOn="True"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== Appearance ========== -->
+                        <StackPanel Name="SettingsPageAppearance" Visibility="Collapsed">
+                        <GroupBox Name="GroupBoxAppearance" Header="Side panel buttons">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Choose which buttons appear on the side panel." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchTransparentButtonBackground" Header="Semi-transparent button background" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchTransparentButtonBackground_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonExit" Header="Exit" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonExit_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonEraser" Header="Eraser" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonEraser_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonHideControl" Header="Show or hide the controls" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonHideControl_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonLRSwitch" Header="Move the panel to the other side" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonLRSwitch_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonModeFinger" Header="Finger mode" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonModeFinger_Toggled"/>
                                 <StackPanel Visibility="Collapsed" Orientation="Horizontal">
                                     <Slider x:Name="SideControlOpacitySlider"
                                             HorizontalAlignment="Left"
@@ -661,11 +752,66 @@
                                 </StackPanel>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Name="GroupBoxAppearanceNewUI" Header="Appearance">
+                        <GroupBox Header="Theme">
                             <ui:SimpleStackPanel Spacing="12">
-                                <ui:ToggleSwitch Header="Show Eraser Button" IsOn="{Binding ElementName=ToggleSwitchShowButtonEraser, Path=IsOn}" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAlwaysUnfoldFloatingBar" Header="Keep Toolbar Unfolded" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAlwaysUnfoldFloatingBar_Toggled"/>
-                                <TextBlock Text="When enabled, the floating toolbar always stays expanded and cannot be folded." TextWrapping="Wrap" Foreground="#666666"/>
+                                <TextBlock Text="Colour Theme" FontFamily="Microsoft YaHei UI" FontSize="14"/>
+                                <ComboBox Name="ComboBoxTheme" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxTheme_SelectionChanged">
+                                    <ComboBoxItem Content="Light (Default)" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Dark" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Follow System"  FontFamily="Microsoft YaHei UI"/>
+                                </ComboBox>
+                                <TextBlock Text="Applies to the toolbar and this Settings window." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== Toolbar ========== -->
+                        <StackPanel Name="SettingsPageToolbar" Visibility="Collapsed">
+                        <GroupBox Header="Pen thickness control">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Choose how pen thickness is changed from the floating toolbar." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchCompactThicknessButtons" Header="Use compact -/+ buttons instead of the slider" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="Buttons" OffContent="Slider" Toggled="ToggleSwitchCompactThicknessButtons_Toggled"/>
+                                <TextBlock Text="Buttons take about 50px less room, so the toolbar is narrower. Each tap changes the thickness by 0.5. The slider is quicker for big jumps." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Name="GroupBoxToolbarButtons" Header="Toolbar buttons">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Pick the buttons you actually use. Hiding the rest makes the floating toolbar shorter and easier to hit on a touch screen." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:SimpleStackPanel Spacing="8" Orientation="Horizontal">
+                                    <Button Content="Show all" Width="120" FontFamily="Microsoft YaHei UI" Click="BtnToolbarButtonsShowAll_Click"/>
+                                    <Button Content="Essentials only" Width="130" FontFamily="Microsoft YaHei UI" Click="BtnToolbarButtonsEssentials_Click"/>
+                                </ui:SimpleStackPanel>
+                                <TextBlock Text="The pen / mouse switch and the collapse button always stay on the toolbar." TextWrapping="Wrap" Foreground="#666666"/>
+
+                                <TextBlock Text="Writing tools" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarPenColors" Header="Pen colour swatches" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarCustomColor" Header="Custom colour picker" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarHighlighter" Header="Highlighter" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarThickness" Header="Pen thickness slider" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarShapes" Header="Shapes" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarLaserPointer" Header="Laser pointer" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+
+                                <TextBlock Text="Editing" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarEraser" Header="Eraser" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarClear" Header="Clear canvas / delete selection" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarSelect" Header="Select ink" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarUndoRedo" Header="Undo and redo" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarGestureLock" Header="Two-finger gesture lock" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+
+                                <TextBlock Text="Utilities" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarWhiteboard" Header="Whiteboard mode" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarScreenshot" Header="Screenshot" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarQuickTools" Header="Quick settings and tools" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarSettings" Header="Settings" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchToolbarExit" Header="Exit Screen Ink Master" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToolbarButtonToggle_Toggled"/>
+                                <TextBlock Text="With Exit hidden you can still close the app from Settings, under General." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Name="GroupBoxAppearanceNewUI" Header="Floating toolbar">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonPPTNavigation" Header="Show slide navigation buttons" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonPPTNavigation_OnToggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAlwaysUnfoldFloatingBar" Header="Keep the toolbar unfolded" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAlwaysUnfoldFloatingBar_Toggled"/>
+                                <TextBlock Text="The toolbar always stays expanded and cannot be folded away." TextWrapping="Wrap" Foreground="#666666"/>
                                 <!-- Toolbar Background Opacity -->
                                 <TextBlock Text="Toolbar Background Opacity" FontFamily="Microsoft YaHei UI" FontSize="14" Margin="0,8,0,0"/>
                                 <StackPanel Orientation="Horizontal">
@@ -685,47 +831,62 @@
                                     <Button Content="Glassy (62%)" Width="120" FontFamily="Microsoft YaHei UI" Click="BtnFloatingBarOpacityGlassy_Click"/>
                                     <Button Content="Solid (100%)" Width="120" FontFamily="Microsoft YaHei UI" Click="BtnFloatingBarOpacitySolid_Click"/>
                                 </ui:SimpleStackPanel>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowButtonPPTNavigation" Header="Show PPT Navigation Buttons" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowButtonPPTNavigation_OnToggled"/>
-                                <TextBlock Text="Color Theme" FontFamily="Microsoft YaHei UI" FontSize="14"/>
-                                <ComboBox Name="ComboBoxTheme" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxTheme_SelectionChanged">
-                                    <ComboBoxItem Content="Light (Default)" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="Dark" FontFamily="Microsoft YaHei UI"/>
-                                    <ComboBoxItem Content="Follow System"  FontFamily="Microsoft YaHei UI"/>
-                                </ComboBox>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Header="PowerPoint">
-                            <ui:SimpleStackPanel Spacing="12">
-                                <TextBlock Text="These settings apply during slideshow mode and take priority over other settings" Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchSupportPowerPoint" Header="Microsoft PowerPoint Support" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSupportPowerPoint_Toggled"/>
-                                <TextBlock Text="WPS Office is not recommended due to poor touch device support." Foreground="#666666"/>
-                                <TextBlock Text="WPS Office support may cause lag when closing WPS. For testing only." Margin="0,-12,0,0" Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchSupportWPS" Header="WPS Office Support" IsOn="True" IsEnabled="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSupportWPS_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowCanvasAtNewSlideShow" Header="Auto-open Canvas at Slideshow Start" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowCanvasAtNewSlideShow_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerGestureInPresentationMode" Header="Allow Two-finger Gestures in Slideshow Mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerGestureInPresentationMode_Toggled"/>
-                                <TextBlock Text="Allow finger gestures for slide navigation when canvas is open (when enabled, in slideshow mode with no ink on canvas, swipe left/right with finger to change slides)." TextWrapping="Wrap" Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchEnableFingerGestureSlideShowControl" Header="Allow Finger Gestures for Slide Navigation" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="True" Toggled="ToggleSwitchEnableFingerGestureSlideShowControl_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveScreenShotInPowerPoint" Header="Auto Screenshot Slides" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveScreenShotInPowerPoint_Toggled"/>
-                                <TextBlock Text="When enabled, ink will be automatically saved when ending slideshow and loaded next time (file name and slide count must match)." TextWrapping="Wrap" Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesInPowerPoint" Header="Auto-save Slide Ink" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesInPowerPoint_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchNotifyPreviousPage" Header="Remember and Prompt Last Slide Position" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNotifyPreviousPage_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchNotifyHiddenPage" Header="Prompt for Hidden Slides" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNotifyHiddenPage_Toggled"/>
+                        </StackPanel>
 
-                                <ui:ToggleSwitch Name="ToggleSwitchNoStrokeClearInPowerPoint" Header="Keep Strokes When Exiting Canvas Mode" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNoStrokeClearInPowerPoint_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchShowStrokeOnSelectInPowerPoint" Header="Show Strokes When Exiting Canvas Mode" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowStrokeOnSelectInPowerPoint_Toggled"/>
+                        <!-- ========== Presentation ========== -->
+                        <StackPanel Name="SettingsPagePresentation" Visibility="Collapsed">
+                        <TextBlock FontSize="14" Margin="0,0,0,12" TextWrapping="Wrap" Foreground="#666666"
+                                   Text="These options only apply while a slideshow is running, and they override the matching options elsewhere in Settings."/>
+                        <GroupBox Header="Presentation apps">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchSupportPowerPoint" Header="Work with Microsoft PowerPoint" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSupportPowerPoint_Toggled"/>
+                                <TextBlock Text="Detects slideshows so ink can follow the slides. Needs a restart." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchSupportWPS" Header="Work with WPS Office" IsOn="True" IsEnabled="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSupportWPS_Toggled"/>
+                                <TextBlock Text="Not recommended. WPS handles touch devices poorly and can make the app lag when WPS closes. Needs a restart." TextWrapping="Wrap" Foreground="#666666"/>
                             </ui:SimpleStackPanel>
-
                         </GroupBox>
-                        <GroupBox Header="Advanced">
+                        <GroupBox Header="During a slideshow">
                             <ui:SimpleStackPanel Spacing="12">
-                                <TextBlock Text="Adjust when finger touch shows circular eraser or when palm touch eraser&#x000A;appears much larger than the palm." Foreground="#666666"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchIsSpecialScreen" Header="Special Screen Mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchIsSpecialScreen_OnToggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowCanvasAtNewSlideShow" Header="Open the canvas when a slideshow starts" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowCanvasAtNewSlideShow_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableTwoFingerGestureInPresentationMode" Header="Allow two-finger gestures during a slideshow" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchEnableTwoFingerGestureInPresentationMode_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEnableFingerGestureSlideShowControl" Header="Swipe with one finger to change slides" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="True" Toggled="ToggleSwitchEnableFingerGestureSlideShowControl_Toggled"/>
+                                <TextBlock Text="Works when the canvas is open and empty. Swipe left or right to move between slides." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchNotifyPreviousPage" Header="Offer to resume from the last slide I was on" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNotifyPreviousPage_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchNotifyHiddenPage" Header="Warn me about hidden slides" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNotifyHiddenPage_Toggled"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Saving slideshow ink">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesInPowerPoint" Header="Save my ink and restore it next time" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesInPowerPoint_Toggled"/>
+                                <TextBlock Text="Ink is saved when the slideshow ends and loaded again next time. The file name and slide count must match." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveScreenShotInPowerPoint" Header="Also save a picture of each annotated slide" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveScreenShotInPowerPoint_Toggled"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Leaving the canvas mid-slideshow">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchNoStrokeClearInPowerPoint" Header="Keep my ink instead of clearing it" IsOn="True" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchNoStrokeClearInPowerPoint_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchShowStrokeOnSelectInPowerPoint" Header="Keep the ink visible too" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchShowStrokeOnSelectInPowerPoint_Toggled"/>
+                                <TextBlock Text="With the first option on and this one off, ink is remembered but hidden until you pick a pen again." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== Advanced ========== -->
+                        <StackPanel Name="SettingsPageAdvanced" Visibility="Collapsed">
+                        <TextBlock FontSize="14" Margin="0,0,0,12" TextWrapping="Wrap" Foreground="#666666"
+                                   Text="Most people never need to change anything here. These options exist for unusual touch hardware and for troubleshooting."/>
+                        <GroupBox Header="Touch screen compatibility">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Use these if a fingertip is mistaken for the eraser, or if the palm eraser looks far bigger than your palm." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchIsSpecialScreen" Header="Touch size compatibility mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchIsSpecialScreen_OnToggled"/>
                                 <StackPanel Orientation="Horizontal" Visibility="{Binding Visibility,ElementName=TouchMultiplierSlider}">
                                     <Slider x:Name="TouchMultiplierSlider"
                                             HorizontalAlignment="Left"
                                             Minimum="0" Maximum="1"
                                             Width="300" FontFamily="Microsoft YaHei UI" 
-                                            ui:ControlHelper.Header="Touch Size Multiplier"
+                                            ui:ControlHelper.Header="Touch sensitivity"
                                             IsSnapToTickEnabled="True"
                                             TickFrequency="0.05" TickPlacement="Both"
                                             ValueChanged="TouchMultiplierSlider_ValueChanged"
@@ -737,51 +898,28 @@
                                 </StackPanel>
 
                                 <ui:SimpleStackPanel Spacing="8" Margin="0,4,0,4" Visibility="{Binding Visibility,ElementName=TouchMultiplierSlider}">
-                                    <TextBlock FontSize="14" Text="Tap below with pen tip to estimate touch size multiplier"/>
-                                    <TextBlock Text="Values are for reference only" Foreground="#666666"/>
+                                    <TextBlock FontSize="14" TextWrapping="Wrap" Text="Tap the grey strip below with your pen tip and the app will suggest a value."/>
+                                    <TextBlock Text="The suggestion is a starting point, not an exact measurement." TextWrapping="Wrap" Foreground="#666666"/>
                                     <Border CornerRadius="4" Height="48" Background="#cccccc" TouchDown="BorderCalculateMultiplier_TouchDown"/>
                                     <TextBlock Name="TextBlockShowCalculatedMultiplier" FontSize="14"/>
                                 </ui:SimpleStackPanel>
 
-                                <ui:ToggleSwitch Name="ToggleSwitchEraserBindTouchMultiplier" Header="Bind Eraser to Touch Size Multiplier" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="False" Toggled="ToggleSwitchEraserBindTouchMultiplier_Toggled" Visibility="{Binding Path=Visibility, ElementName=TouchMultiplierSlider, Mode=OneWay}"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchIsQuadIR" Header="Quad IR Mode" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchIsQuadIR_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchIsLogEnabled" Header="Enable Logging" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="True" Toggled="ToggleSwitchIsLogEnabled_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchEraserBindTouchMultiplier" Header="Scale the eraser with touch sensitivity" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="False" Toggled="ToggleSwitchEraserBindTouchMultiplier_Toggled" Visibility="{Binding Path=Visibility, ElementName=TouchMultiplierSlider, Mode=OneWay}"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchIsQuadIR" Header="Infrared touch frame compatibility" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchIsQuadIR_Toggled"/>
+                                <TextBlock Text="For interactive panels with an infrared touch frame that reports several contact points at once." TextWrapping="Wrap" Foreground="#666666"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                        <GroupBox Header="Reset">
+                        <GroupBox Header="Automatic actions">
                             <ui:SimpleStackPanel Spacing="12">
-                                <StackPanel>
-                                    <TextBlock FontSize="14" Margin="0,0,0,12"
-                                        Text="Reset to Recommended Settings"/>
-                                    <ui:SimpleStackPanel Orientation="Horizontal" Spacing="12">
-                                        <Button Content="Reset" Width="100" FontFamily="Microsoft YaHei UI" Click="BtnResetToSuggestion_Click" Margin="0,0,0,0"/>
-                                        <ui:SymbolIcon Name="SymbolIconResetSuggestionComplete" Symbol="Accept" Visibility="Collapsed"/>
-                                    </ui:SimpleStackPanel>
-                                </StackPanel>
-                                <StackPanel>
-                                    <TextBlock FontSize="14" Margin="0,0,0,12"
-                                        Text="Reset to Default Settings"/>
-                                    <ui:SimpleStackPanel Orientation="Horizontal" Spacing="12">
-                                        <Button Content="Reset" Width="100" FontFamily="Microsoft YaHei UI" Click="BtnResetToDefault_Click" Margin="0,0,0,10"/>
-                                        <ui:SymbolIcon Name="SymbolIconResetDefaultComplete" Symbol="Accept" Visibility="Collapsed"/>
-                                    </ui:SimpleStackPanel>
-                                </StackPanel>
-                            </ui:SimpleStackPanel>
-                        </GroupBox>
-                        <GroupBox Header="Automation">
-                            <ui:SimpleStackPanel Spacing="12">
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoKillPptService" Header="Auto-kill PPT Tools" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoKillPptService_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoKillEasiNote" Header="Auto-kill Seewo Whiteboard 5" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoKillEasiNote_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchSaveScreenshotsInDateFolders" Header="Save Screenshots in Date Folders" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSaveScreenshotsInDateFolders_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesAtScreenshot" Header="Auto-save Ink on Screenshot" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesAtScreenshot_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesAtClear" Header="Auto Screenshot on Clear" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesAtClear_Toggled"/>
-                                <ui:ToggleSwitch Name="ToggleSwitchClearExitingWritingMode" Header="Auto Clear on Mouse Mode Switch" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchExitingWritingMode_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchSaveScreenshotsInDateFolders" Header="Sort saved screenshots into folders by date" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchSaveScreenshotsInDateFolders_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesAtScreenshot" Header="Save the ink file whenever I take a screenshot" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesAtScreenshot_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoSaveStrokesAtClear" Header="Take a screenshot before clearing the canvas" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoSaveStrokesAtClear_Toggled"/>
                                 <StackPanel Orientation="Horizontal">
                                     <Slider x:Name="SideControlMinimumAutomationSlider"
                                             HorizontalAlignment="Left"
                                             Minimum="0" Maximum="10"
                                             Width="320" FontFamily="Microsoft YaHei UI" 
-                                            ui:ControlHelper.Header="Min Ink for Auto Screenshot"
+                                            ui:ControlHelper.Header="Minimum strokes before an automatic screenshot"
                                             IsSnapToTickEnabled="True" Value="0"
                                             TickFrequency="1" TickPlacement="Both"
                                             ValueChanged="SideControlMinimumAutomationSlider_ValueChanged"/>
@@ -789,8 +927,51 @@
                                            VerticalAlignment="Bottom" Margin="10,0,0,8"
                                            FontSize="14" Width="25" HorizontalAlignment="Center"/>
                                 </StackPanel>
+                                <TextBlock Text="Stops near-empty screens from being saved. Set to 0 to always save." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchClearExitingWritingMode" Header="Clear the canvas when I switch back to the mouse" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchExitingWritingMode_Toggled"/>
                             </ui:SimpleStackPanel>
                         </GroupBox>
+                        <GroupBox Header="Other ink tools on this PC">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Some classroom panels ship with their own annotation tools that fight over touch input. These options close them automatically." TextWrapping="Wrap" Foreground="#666666"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoKillPptService" Header="Close other PowerPoint ink add-ins" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoKillPptService_Toggled"/>
+                                <ui:ToggleSwitch Name="ToggleSwitchAutoKillEasiNote" Header="Close Seewo Whiteboard" IsOn="False" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" Toggled="ToggleSwitchAutoKillEasiNote_Toggled"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Diagnostics">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <ui:ToggleSwitch Name="ToggleSwitchIsLogEnabled" Header="Save diagnostic logs" FontFamily="Microsoft YaHei UI" OnContent="On" OffContent="Off" IsOn="True" Toggled="ToggleSwitchIsLogEnabled_Toggled"/>
+                                <TextBlock Text="Writes a local log file that helps us investigate crashes. Nothing is uploaded." TextWrapping="Wrap" Foreground="#666666"/>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Start over">
+                            <ui:SimpleStackPanel Spacing="12">
+                                <StackPanel>
+                                    <TextBlock FontSize="14" Margin="0,0,0,4"
+                                        Text="Restore the recommended setup"/>
+                                    <TextBlock Margin="0,0,0,10" TextWrapping="Wrap" Foreground="#666666"
+                                        Text="The configuration we suggest for most classrooms and meeting rooms."/>
+                                    <ui:SimpleStackPanel Orientation="Horizontal" Spacing="12">
+                                        <Button Content="Restore" Width="110" FontFamily="Microsoft YaHei UI" Click="BtnResetToSuggestion_Click" Margin="0,0,0,0"/>
+                                        <ui:SymbolIcon Name="SymbolIconResetSuggestionComplete" Symbol="Accept" Visibility="Collapsed"/>
+                                    </ui:SimpleStackPanel>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock FontSize="14" Margin="0,0,0,4"
+                                        Text="Reset everything to factory defaults"/>
+                                    <TextBlock Margin="0,0,0,10" TextWrapping="Wrap" Foreground="#666666"
+                                        Text="Clears every choice on every page of Settings. This cannot be undone."/>
+                                    <ui:SimpleStackPanel Orientation="Horizontal" Spacing="12">
+                                        <Button Content="Reset all" Width="110" FontFamily="Microsoft YaHei UI" Click="BtnResetToDefault_Click" Margin="0,0,0,10"/>
+                                        <ui:SymbolIcon Name="SymbolIconResetDefaultComplete" Symbol="Accept" Visibility="Collapsed"/>
+                                    </ui:SimpleStackPanel>
+                                </StackPanel>
+                            </ui:SimpleStackPanel>
+                        </GroupBox>
+                        </StackPanel>
+
+                        <!-- ========== About ========== -->
+                        <StackPanel Name="SettingsPageAbout" Visibility="Collapsed">
                         <GroupBox Header="About">
                             <ui:SimpleStackPanel Spacing="12">
                                 <ui:SimpleStackPanel Orientation="Horizontal" Spacing="4">
@@ -865,8 +1046,11 @@
                                 </Viewbox>
                             </ui:SimpleStackPanel>
                         </GroupBox>
-                    </StackPanel>
-                </ui:ScrollViewerEx>
+                        </StackPanel>
+
+                    </Grid>
+                    </ui:ScrollViewerEx>
+                </Grid>
                 <Grid Background="White" Margin="10,0,10,0" Height="60" VerticalAlignment="Top">
                     <Grid Margin="10,20,10,-10">
                         <TextBlock Text="Settings" FontSize="26" Margin="0,0,0,12"/>
@@ -895,9 +1079,18 @@
             </Grid>
         </Border>
 
+        <!-- Toast. The icon and its colour are set per severity by ShowNotification(). -->
         <Grid Name="GridNotifications" Margin="0,110" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom">
-            <Border CornerRadius="25" Height="50" Background="LightGray" Opacity="0.85">
-                <TextBlock Name="TextBlockNotice" Text="Notification" Margin="20,0" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="16"/>
+            <Border Name="BorderNotification" CornerRadius="25" MinHeight="50" MaxWidth="760"
+                    Background="#F0202020" BorderThickness="1" BorderBrush="#40FFFFFF">
+                <ui:SimpleStackPanel Orientation="Horizontal" Spacing="12" Margin="22,10"
+                                     VerticalAlignment="Center">
+                    <ui:SymbolIcon Name="SymbolIconNotice" Symbol="Accept" Foreground="#6FD48A"
+                                   VerticalAlignment="Center"/>
+                    <TextBlock Name="TextBlockNotice" Text="Notification" TextWrapping="Wrap"
+                               VerticalAlignment="Center" HorizontalAlignment="Center"
+                               Foreground="White" FontSize="16"/>
+                </ui:SimpleStackPanel>
             </Border>
         </Grid>
 
@@ -913,11 +1106,7 @@
                     <TextBlock Text="Auto&#x000A;Width" Visibility="Collapsed" Margin="0,10,0,0"
                            FontSize="14" HorizontalAlignment="Center"
                            Foreground="{Binding ElementName=BtnExit, Path=Foreground}"/>
-                    <!--<Viewbox Height="30" Visibility="Collapsed">
-                        <ui:ToggleSwitch Name="ToggleSwitchAutoWeight" Header="" Width="40.5" 
-                                     FontFamily="Microsoft YaHei UI" FontSize="19"
-                                     OnContent="" OffContent="" Toggled="ToggleSwitchAutoWeight_Toggled"/>
-                    </Viewbox>-->
+
                     <StackPanel Name="StackPanelModeFinger" Background="#01000000">
                         <TextBlock Text="Finger&#x000A;Mode" Margin="0,10,0,0"
                            FontSize="14" HorizontalAlignment="Center"
@@ -1198,7 +1387,13 @@
                 <ScaleTransform x:Name="ViewboxFloatingBarScaleTransform" ScaleX="1" ScaleY="1"/>
             </Viewbox.LayoutTransform>
             <ui:SimpleStackPanel Orientation="Horizontal">
-                <Border x:Name="BorderFloatingBarFoldButton" Width="36" Height="36" CornerRadius="5" Background="{DynamicResource FloatBarBackground}" BorderThickness="1" BorderBrush="{DynamicResource FloatBarBorderBrush}" MouseDown="SymbolIconEmoji_MouseDown" MouseUp="SymbolIconEmoji_MouseUp">
+                <Border x:Name="BorderFloatingBarFoldButton" Width="36" Height="36" CornerRadius="5" Background="{DynamicResource FloatBarBackground}" BorderThickness="1" BorderBrush="{DynamicResource FloatBarBorderBrush}"
+                        Cursor="Hand" ToolTip="Show or hide the tools. Drag this handle to move the toolbar."
+                        Focusable="True" KeyboardNavigation.IsTabStop="True"
+                        AutomationProperties.Name="Toolbar menu and drag handle"
+                        AutomationProperties.HelpText="Activate to show or hide the tools. Drag to move the toolbar."
+                        MouseDown="SymbolIconEmoji_MouseDown" MouseUp="SymbolIconEmoji_MouseUp"
+                        KeyDown="FloatingBarFoldButton_KeyDown">
                     <ui:SimpleStackPanel Margin="0,5,0,5" Spacing="10" Orientation="Horizontal"
                                          HorizontalAlignment="Center">
                         <ui:SymbolIcon Name="SymbolIconEmoji" Symbol="Emoji2" Foreground="{DynamicResource FloatBarForeground}"/>
@@ -1212,50 +1407,68 @@
                         <ui:SimpleStackPanel Name="StackPanelCanvacMain" Margin="10,5,0,5" Spacing="10" Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}">
                             <Grid Height="24" Width="0">
                             </Grid>
-                            <local:ClickSensitiveGrid Click="SymbolIconCursor_Click" Margin="-10,0,0,0">
+                            <local:ClickSensitiveGrid Click="SymbolIconCursor_Click" Margin="-10,0,0,0"
+                                                      Cursor="Hand" ToolTip="Start writing on the screen"
+                                                      AutomationProperties.Name="Start writing">
                                 <ui:SymbolIcon Symbol="Edit" Foreground="{DynamicResource FloatBarForeground}"/>
                             </local:ClickSensitiveGrid>
-                            <ui:SymbolIcon Symbol="Setting" Foreground="{DynamicResource FloatBarForeground}" MouseUp="SymbolIconSettings_Click"/>
-                            <ui:SymbolIcon Name="SymbolIconExitMain" Symbol="Cancel" Cursor="Hand" ToolTip="Exit Screen Ink Master"
-                                           Foreground="{DynamicResource FloatBarForeground}"
-                                           MouseDown="Border_MouseDown" MouseUp="SymbolIconExit_MouseUp"/>
+                            <ui:SymbolIcon Name="SymbolIconSettingsButton" Symbol="Setting" Cursor="Hand" ToolTip="Settings"
+                                           AutomationProperties.Name="Settings"
+                                           Foreground="{DynamicResource FloatBarForeground}" MouseUp="SymbolIconSettings_Click"/>
+                            <!-- Wrapper carries the user's "show this button" choice so the inner
+                                 icon keeps its own binding (only one exit icon shows at a time). -->
+                            <Grid x:Name="GridExitButtonMain">
+                                <ui:SymbolIcon Name="SymbolIconExitMain" Symbol="Cancel" Cursor="Hand" ToolTip="Exit Screen Ink Master"
+                                               AutomationProperties.Name="Exit Screen Ink Master"
+                                               Visibility="{Binding ElementName=StackPanelCanvasControls, Path=Visibility, Converter={StaticResource VisibilityConverter}}"
+                                               Foreground="{DynamicResource FloatBarForeground}"
+                                               MouseDown="Border_MouseDown" MouseUp="SymbolIconExit_MouseUp"/>
+                            </Grid>
                         </ui:SimpleStackPanel>
                         <ui:SimpleStackPanel Name="StackPanelCanvasControls" Visibility="Visible" Margin="10,5,0,5" Spacing="10" Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}">
-                            <local:ClickSensitiveGrid Click="SymbolIconCursor_Click">
+                            <local:ClickSensitiveGrid Click="SymbolIconCursor_Click"
+                                                      Cursor="Hand" ToolTip="Stop writing and use the mouse again"
+                                                      AutomationProperties.Name="Back to mouse mode">
                                 <ui:SymbolIcon Symbol="TouchPointer" Foreground="{DynamicResource FloatBarForeground}"/>
                             </local:ClickSensitiveGrid>
                             <ui:SimpleStackPanel Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}" Spacing="8" Margin="0,1">
                                 <Border Name="BorderPenColorBlack" Background="{Binding ElementName=BtnColorBlack, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorBlack_MouseUp" CornerRadius="100"
+                                    Cursor="Hand" ToolTip="Black pen" AutomationProperties.Name="Black pen"
                                     Width="{Binding ElementName=BorderPenColorBlack, Path=ActualHeight}" Tag="0">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorBlackContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorRed" Background="{Binding ElementName=BtnColorRed, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorRed_MouseUp" CornerRadius="100"
+                                    Cursor="Hand" ToolTip="Red pen" AutomationProperties.Name="Red pen"
                                     Width="{Binding ElementName=BorderPenColorRed, Path=ActualHeight}" Tag="1">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorRedContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorGreen" Background="{Binding ElementName=BtnColorGreen, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorGreen_MouseUp" CornerRadius="100"
+                                    Cursor="Hand" ToolTip="Green pen" AutomationProperties.Name="Green pen"
                                     Width="{Binding ElementName=BorderPenColorGreen, Path=ActualHeight}" Tag="2">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorGreenContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorBlue" Background="{Binding ElementName=BtnColorBlue, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorBlue_MouseUp" CornerRadius="100"
+                                    Cursor="Hand" ToolTip="Blue pen" AutomationProperties.Name="Blue pen"
                                     Width="{Binding ElementName=BorderPenColorBlue, Path=ActualHeight}" Tag="3">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorBlueContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorYellow" Background="{Binding ElementName=BtnColorYellow, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorYellow_MouseUp" CornerRadius="100"
+                                    Cursor="Hand" ToolTip="Yellow pen" AutomationProperties.Name="Yellow pen"
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Tag="4">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorYellowContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorWhite" Background="White" CornerRadius="100" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorWhite_MouseUp"
+                                    Cursor="Hand" ToolTip="White pen" AutomationProperties.Name="White pen"
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Tag="5">
                                     <Viewbox Name="ViewboxBtnColorWhiteContent" Opacity="0" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="Black"/>
@@ -1264,6 +1477,7 @@
                                 <!-- Custom Color Picker Button -->
                                 <Border Name="BorderPenColorCustom" CornerRadius="100" MouseUp="BorderPenColorCustom_MouseUp"
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Cursor="Hand"
+                                    ToolTip="Pick a custom colour" AutomationProperties.Name="Pick a custom pen colour"
                                     BorderBrush="Gray" BorderThickness="1">
                                     <Border.Background>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
@@ -1281,33 +1495,74 @@
                                 <!-- Highlighter Mode Button -->
                                 <Border Name="BorderHighlighterMode" Background="#44FFFF00" CornerRadius="100" MouseUp="BorderHighlighterMode_MouseUp"
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Cursor="Hand"
-                                    BorderBrush="Gray" BorderThickness="1" ToolTip="Highlighter Mode">
+                                    BorderBrush="Gray" BorderThickness="1"
+                                    ToolTip="Highlighter mode: semi-transparent ink for marking over text"
+                                    AutomationProperties.Name="Highlighter mode">
                                     <Viewbox Name="ViewboxHighlighterContent" Opacity="0" Margin="5">
                                         <TextBlock Text="H" FontWeight="Bold" Foreground="#FF888800" FontSize="14"/>
                                     </Viewbox>
                                 </Border>
                             </ui:SimpleStackPanel>
                             <!-- Stroke Thickness Slider -->
-                            <ui:SimpleStackPanel Name="PanelThicknessSlider" Orientation="Horizontal" Spacing="5" Margin="0,3" VerticalAlignment="Center">
-                                <Border Width="20" Height="20" CornerRadius="10" Background="Transparent"
+                            <!-- Collapsed by default: the compact stepper below is the default
+                                 layout. ApplyThicknessControlStyle swaps the two at startup. -->
+                            <ui:SimpleStackPanel Name="PanelThicknessSlider" Orientation="Horizontal" Spacing="3" Margin="0" VerticalAlignment="Center" Visibility="Collapsed">
+                                <Border Width="16" Height="16" CornerRadius="8" Background="Transparent"
                                         BorderBrush="{DynamicResource FloatBarForeground}" BorderThickness="0.5"
                                         VerticalAlignment="Center" ToolTip="Current pen thickness">
                                     <Ellipse Name="EllipseThicknessPreview" Width="6" Height="6"
                                              Fill="{DynamicResource FloatBarForeground}"
                                              HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
+                                <!-- Compact slider for pen thickness -->
                                 <Slider Name="FloatBarThicknessSlider" Style="{StaticResource FloatBarCompactSliderStyle}"
-                                        Width="86" VerticalAlignment="Center" Cursor="Hand"
+                                        Width="80" VerticalAlignment="Center" Cursor="Hand"
                                         Minimum="0.5" Maximum="10" Value="2.5"
                                         SmallChange="0.5" LargeChange="0.5"
                                         TickFrequency="0.5" IsSnapToTickEnabled="True"
                                         ToolTip="Drag to set pen thickness"
                                         ValueChanged="FloatBarThicknessSlider_ValueChanged"/>
-                                <TextBlock Name="TextBlockThicknessValue" Text="2.5" Width="20" TextAlignment="Center"
-                                           Foreground="{DynamicResource FloatBarForeground}" FontSize="11"
+                                <TextBlock Name="TextBlockThicknessValue" Text="2.5" Width="18" TextAlignment="Center"
+                                           Foreground="{DynamicResource FloatBarForeground}" FontSize="10"
                                            FontFamily="Microsoft YaHei UI" VerticalAlignment="Center"/>
                             </ui:SimpleStackPanel>
-                            <Grid x:Name="EraserContainer" Width="21" Height="24" Margin="0,1.5,-2,0" MouseDown="Border_MouseDown" MouseUp="ImageEraser_MouseUp" Visibility="{Binding ElementName=BtnErase, Path=Visibility}">
+                            <!-- Compact -/+ stepper: the narrow alternative to the slider above.
+                                 Only one of the two panels is ever visible (see ApplyThicknessControlStyle). -->
+                            <!-- No vertical margin: the toolbar row is only 24px tall (see the
+                                 spacer Grid above), so 22px buttons plus a margin would clip. -->
+                            <ui:SimpleStackPanel Name="PanelThicknessButtons" Orientation="Horizontal" Spacing="2"
+                                                 Margin="0" VerticalAlignment="Center">
+                                <local:ClickSensitiveGrid x:Name="BtnThicknessDecrease" Width="22" Height="22"
+                                                          Click="BtnThicknessDecrease_Click" Cursor="Hand"
+                                                          ToolTip="Thinner pen"
+                                                          AutomationProperties.Name="Decrease pen thickness">
+                                    <Border CornerRadius="4" Background="Transparent"
+                                            BorderBrush="{DynamicResource FloatBarForeground}" BorderThickness="0.5"/>
+                                    <TextBlock Text="&#x2212;" Foreground="{DynamicResource FloatBarForeground}"
+                                               FontSize="13" FontFamily="Microsoft YaHei UI"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </local:ClickSensitiveGrid>
+                                <TextBlock Name="TextBlockThicknessValueCompact" Text="2.5" Width="22" TextAlignment="Center"
+                                           Foreground="{DynamicResource FloatBarForeground}" FontSize="10"
+                                           FontFamily="Microsoft YaHei UI" VerticalAlignment="Center"
+                                           ToolTip="Current pen thickness"/>
+                                <local:ClickSensitiveGrid x:Name="BtnThicknessIncrease" Width="22" Height="22"
+                                                          Click="BtnThicknessIncrease_Click" Cursor="Hand"
+                                                          ToolTip="Thicker pen"
+                                                          AutomationProperties.Name="Increase pen thickness">
+                                    <Border CornerRadius="4" Background="Transparent"
+                                            BorderBrush="{DynamicResource FloatBarForeground}" BorderThickness="0.5"/>
+                                    <TextBlock Text="+" Foreground="{DynamicResource FloatBarForeground}"
+                                               FontSize="13" FontFamily="Microsoft YaHei UI"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </local:ClickSensitiveGrid>
+                            </ui:SimpleStackPanel>
+                            <!-- Wrapper carries the user's "show this button" choice so EraserContainer
+                                 keeps its existing binding to the side panel eraser button. -->
+                            <Grid x:Name="GridEraserButton">
+                            <Grid x:Name="EraserContainer" Width="21" Height="24" Margin="0,1.5,-2,0" MouseDown="Border_MouseDown" MouseUp="ImageEraser_MouseUp" Visibility="{Binding ElementName=BtnErase, Path=Visibility}"
+                                  Cursor="Hand" ToolTip="Eraser" AutomationProperties.Name="Eraser"
+                                  Background="Transparent">
                                 <Image Name="ImageEraser" Margin="0,-4,-1,-2" Source="{DynamicResource ImageSource.RubberNormal}" RenderTransformOrigin="0.5,0.5"/>
                                 <Image Name="ImageEraserMask" Visibility="{Binding Visibility, ElementName=ImageEraser, Converter={StaticResource VisibilityConverter}}" Margin="0,-2.5,0,0" RenderTransformOrigin="0.5,0.5">
                                     <Image.Source>
@@ -1360,8 +1615,11 @@
                                     </Image.Source>
                                 </Image>
                             </Grid>
-                            <Grid Margin="0,0,0,0" Width="20">
+                            </Grid>
+                            <Grid x:Name="GridDeleteButton" Margin="0,0,0,0" Width="20">
                                 <ui:SymbolIcon Name="SymbolIconDelete" Symbol="Delete" Foreground="{DynamicResource FloatBarForeground}" 
+                                               Cursor="Hand" ToolTip="Clear the canvas, or delete the current selection"
+                                               AutomationProperties.Name="Clear canvas or delete selection"
                                                MouseDown="Border_MouseDown" MouseUp="SymbolIconDelete_MouseUp"/>
                                 <Border x:Name="BorderClearInDelete" Visibility="Collapsed" Background="White" BorderBrush="{DynamicResource FloatBarBorderBrush}" BorderThickness="1"
                                     CornerRadius="5" Margin="-40,-60,-40,35">
@@ -1371,9 +1629,12 @@
                                         Click="BtnClear_Click"/>
                                 </Border>
                             </Grid>
-                            <ui:SymbolIcon Name="SymbolIconSelect" Symbol="SelectAll" Foreground="{DynamicResource FloatBarForeground}" MouseUp="SymbolIconSelect_MouseUp"/>
+                            <ui:SymbolIcon Name="SymbolIconSelect" Symbol="SelectAll" Foreground="{DynamicResource FloatBarForeground}"
+                                           Cursor="Hand" ToolTip="Select ink to move, resize or delete it"
+                                           AutomationProperties.Name="Select ink"
+                                           MouseUp="SymbolIconSelect_MouseUp"/>
                             <!-- Laser Pointer Mode Button -->
-                            <Grid Margin="0,0,0,0" Width="24">
+                            <Grid x:Name="GridLaserPointerButton" Margin="0,0,0,0" Width="24">
                                 <Border Name="BorderLaserPointer" Background="Transparent" CornerRadius="3" 
                                         MouseUp="BorderLaserPointer_MouseUp" Cursor="Hand" ToolTip="Laser Pointer Mode">
                                     <Viewbox Margin="2">
@@ -1409,10 +1670,18 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <Grid Margin="3,5,0,5">
-                                <Image MouseUp="ImageDrawShape_MouseUp" MouseDown="Border_MouseDown" Margin="-2.5" Source="{DynamicResource DrawShapeImageSource.DrawShapeIcon}"/>
+                            <Grid x:Name="GridDrawShapeButton" Margin="3,5,0,5">
+                                <Image MouseUp="ImageDrawShape_MouseUp" MouseDown="Border_MouseDown" Margin="-2.5" Source="{DynamicResource DrawShapeImageSource.DrawShapeIcon}"
+                                       Cursor="Hand" ToolTip="Draw a shape: lines, arrows, rectangles, circles and more"
+                                       AutomationProperties.Name="Shapes"/>
                                 <Border x:Name="BorderDrawShape" Visibility="Visible" Background="{DynamicResource FloatBarBackground}" BorderBrush="{DynamicResource FloatBarBorderBrush}" BorderThickness="1"
                                     CornerRadius="8" Margin="-100,-400,-100,30" Height="375">
+                                    <!-- Every icon in this panel is clickable, so they all get the hand cursor. -->
+                                    <Border.Resources>
+                                        <Style TargetType="Image">
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                        </Style>
+                                    </Border.Resources>
                                     <Viewbox Margin="0,0,0,2">
                                         <ui:SimpleStackPanel Spacing="-8" Orientation="Vertical">
                                             <TextBlock FontSize="16" Foreground="{DynamicResource FloatBarForeground}"
@@ -1420,7 +1689,9 @@
                                                 <Run Text="Shapes"/>
                                                 <Run Text="(first row supports hold to keep selected)" FontSize="10"/>
                                             </TextBlock>
-                                            <ui:SymbolIcon Margin="0,-20,8,15" Symbol="Pin" MouseDown="Border_MouseDown" MouseUp="SymbolIconPinBorderDrawShape_MouseUp" Foreground="{DynamicResource FloatBarForeground}" HorizontalAlignment="Right"/>
+                                            <ui:SymbolIcon Margin="0,-20,8,15" Symbol="Pin" MouseDown="Border_MouseDown" MouseUp="SymbolIconPinBorderDrawShape_MouseUp" Foreground="{DynamicResource FloatBarForeground}" HorizontalAlignment="Right"
+                                                           Cursor="Hand" ToolTip="Keep this panel open after picking a shape"
+                                                           AutomationProperties.Name="Keep shapes panel open"/>
                                             <ui:SimpleStackPanel Margin="20,0,0,0" Orientation="Horizontal">
                                                 <ui:SimpleStackPanel Visibility="Collapsed" Margin="58,6,5,6" Width="54">
                                                     <Label Margin="0,0,0,-2" Content="Auto Hide" Foreground="{DynamicResource FloatBarForeground}" FontSize="13" VerticalAlignment="Center"/>
@@ -1430,32 +1701,52 @@
                                                 </ui:SimpleStackPanel>
                                             </ui:SimpleStackPanel>
                                             <ui:SimpleStackPanel Height="50" Spacing="14" Orientation="Horizontal">
-                                                <Image Name="ImageDrawLine" Margin="16,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawLine_Click" Source="{DynamicResource DrawShapeImageSource.Line}"/>
-                                                <Image Name="ImageDrawDashedLine" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawDashedLine_Click" Source="{DynamicResource DrawShapeImageSource.DashedLine}"/>
-                                                <Image Name="ImageDrawDotLine" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawDotLine_Click" Source="{DynamicResource DrawShapeImageSource.DotLine}"/>
-                                                <Image Name="ImageDrawArrow" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawArrow_Click" Source="{DynamicResource DrawShapeImageSource.ArrowLine}"/>
-                                                <Image Name="ImageDrawParallelLine" Margin="0,11.5,16,11.5" MouseDown="Image_MouseDown" MouseUp="BtnDrawParallelLine_Click" Source="{DynamicResource DrawShapeImageSource.ParallelLine}"/>
+                                                <Image Name="ImageDrawLine" Margin="16,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawLine_Click" Source="{DynamicResource DrawShapeImageSource.Line}"
+                                                       ToolTip="Straight line" AutomationProperties.Name="Straight line"/>
+                                                <Image Name="ImageDrawDashedLine" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawDashedLine_Click" Source="{DynamicResource DrawShapeImageSource.DashedLine}"
+                                                       ToolTip="Dashed line" AutomationProperties.Name="Dashed line"/>
+                                                <Image Name="ImageDrawDotLine" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawDotLine_Click" Source="{DynamicResource DrawShapeImageSource.DotLine}"
+                                                       ToolTip="Dotted line" AutomationProperties.Name="Dotted line"/>
+                                                <Image Name="ImageDrawArrow" Margin="0,12,0,12" MouseDown="Image_MouseDown" MouseUp="BtnDrawArrow_Click" Source="{DynamicResource DrawShapeImageSource.ArrowLine}"
+                                                       ToolTip="Arrow" AutomationProperties.Name="Arrow"/>
+                                                <Image Name="ImageDrawParallelLine" Margin="0,11.5,16,11.5" MouseDown="Image_MouseDown" MouseUp="BtnDrawParallelLine_Click" Source="{DynamicResource DrawShapeImageSource.ParallelLine}"
+                                                       ToolTip="Pair of parallel lines" AutomationProperties.Name="Parallel lines"/>
                                             </ui:SimpleStackPanel>
                                             <ui:SimpleStackPanel Height="50" Spacing="15" Orientation="Horizontal">
-                                                <Image Margin="16,12,0,12" MouseUp="BtnDrawCoordinate1_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate1}"/>
-                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate2_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate2}"/>
-                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate3_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate3}"/>
-                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate4_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate4}"/>
-                                                <Image Margin="-1,11.5" MouseUp="BtnDrawCoordinate5_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate5}"/>
+                                                <Image Margin="16,12,0,12" MouseUp="BtnDrawCoordinate1_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate1}"
+                                                       ToolTip="Axes: first quadrant" AutomationProperties.Name="Axes, first quadrant"/>
+                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate2_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate2}"
+                                                       ToolTip="Axes: all four quadrants" AutomationProperties.Name="Axes, four quadrants"/>
+                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate3_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate3}"
+                                                       ToolTip="Axes with a grid" AutomationProperties.Name="Axes with grid"/>
+                                                <Image Margin="0,12" MouseUp="BtnDrawCoordinate4_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate4}"
+                                                       ToolTip="Axes with tick marks" AutomationProperties.Name="Axes with tick marks"/>
+                                                <Image Margin="-1,11.5" MouseUp="BtnDrawCoordinate5_Click" Source="{DynamicResource DrawShapeImageSource.Coordinate5}"
+                                                       ToolTip="Three-dimensional axes" AutomationProperties.Name="Three-dimensional axes"/>
                                             </ui:SimpleStackPanel>
                                             <ui:SimpleStackPanel Height="50" Spacing="10" Orientation="Horizontal">
-                                                <Image Margin="16,11,2,11" MouseUp="BtnDrawRectangleCenter_Click" Source="{DynamicResource DrawShapeImageSource.RectangleCenter}"/>
-                                                <Image Visibility="Collapsed" Margin="0,10" MouseUp="BtnDrawEllipse_Click" Source="{DynamicResource DrawShapeImageSource.Ellipse}"/>
-                                                <Image Margin="0,10" MouseUp="BtnDrawCircle_Click" Source="{DynamicResource DrawShapeImageSource.Circle}"/>
-                                                <Image Margin="0,10" MouseUp="BtnDrawDashedCircle_Click" Source="{DynamicResource DrawShapeImageSource.DashedCircle}"/>
-                                                <Image Margin="0,10" MouseUp="BtnDrawCenterEllipse_Click" Source="{DynamicResource DrawShapeImageSource.EllipseCenter}" Width="30"/>
-                                                <Image Margin="0,10" MouseUp="BtnDrawCenterEllipseWithFocalPoint_Click" Source="{DynamicResource DrawShapeImageSource.EllipseCenterWithFocalPoint}" Width="30"/>
+                                                <Image Margin="16,11,2,11" MouseUp="BtnDrawRectangleCenter_Click" Source="{DynamicResource DrawShapeImageSource.RectangleCenter}"
+                                                       ToolTip="Rectangle drawn from its centre" AutomationProperties.Name="Rectangle from centre"/>
+                                                <Image Visibility="Collapsed" Margin="0,10" MouseUp="BtnDrawEllipse_Click" Source="{DynamicResource DrawShapeImageSource.Ellipse}"
+                                                       ToolTip="Ellipse" AutomationProperties.Name="Ellipse"/>
+                                                <Image Margin="0,10" MouseUp="BtnDrawCircle_Click" Source="{DynamicResource DrawShapeImageSource.Circle}"
+                                                       ToolTip="Circle" AutomationProperties.Name="Circle"/>
+                                                <Image Margin="0,10" MouseUp="BtnDrawDashedCircle_Click" Source="{DynamicResource DrawShapeImageSource.DashedCircle}"
+                                                       ToolTip="Dashed circle" AutomationProperties.Name="Dashed circle"/>
+                                                <Image Margin="0,10" MouseUp="BtnDrawCenterEllipse_Click" Source="{DynamicResource DrawShapeImageSource.EllipseCenter}" Width="30"
+                                                       ToolTip="Ellipse drawn from its centre" AutomationProperties.Name="Ellipse from centre"/>
+                                                <Image Margin="0,10" MouseUp="BtnDrawCenterEllipseWithFocalPoint_Click" Source="{DynamicResource DrawShapeImageSource.EllipseCenterWithFocalPoint}" Width="30"
+                                                       ToolTip="Ellipse with its foci marked" AutomationProperties.Name="Ellipse with foci"/>
                                             </ui:SimpleStackPanel>
                                             <ui:SimpleStackPanel Height="50" Spacing="10" Orientation="Horizontal">
-                                                <Image Margin="16,10,2,10" MouseUp="BtnDrawHyperbola_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Hyperbola}"/>
-                                                <Image Margin="4,10,2,10" MouseUp="BtnDrawHyperbolaWithFocalPoint_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.HyperbolaWithFocalPoint}"/>
-                                                <Image Margin="2.5,10,2,10" MouseUp="BtnDrawParabola1_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Parabola}"/>
-                                                <Image Margin="1,10,2,10" MouseUp="BtnDrawParabolaWithFocalPoint_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.ParabolaWithFocalPoint}" RenderTransformOrigin="0.5,0.5">
+                                                <Image Margin="16,10,2,10" MouseUp="BtnDrawHyperbola_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Hyperbola}"
+                                                       ToolTip="Hyperbola" AutomationProperties.Name="Hyperbola"/>
+                                                <Image Margin="4,10,2,10" MouseUp="BtnDrawHyperbolaWithFocalPoint_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.HyperbolaWithFocalPoint}"
+                                                       ToolTip="Hyperbola with its foci marked" AutomationProperties.Name="Hyperbola with foci"/>
+                                                <Image Margin="2.5,10,2,10" MouseUp="BtnDrawParabola1_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Parabola}"
+                                                       ToolTip="Parabola opening upwards" AutomationProperties.Name="Parabola, opening upwards"/>
+                                                <Image Margin="1,10,2,10" MouseUp="BtnDrawParabolaWithFocalPoint_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.ParabolaWithFocalPoint}" RenderTransformOrigin="0.5,0.5"
+                                                       ToolTip="Parabola with its focus marked" AutomationProperties.Name="Parabola with focus">
                                                     <Image.RenderTransform>
                                                         <TransformGroup>
                                                             <ScaleTransform/>
@@ -1465,7 +1756,8 @@
                                                         </TransformGroup>
                                                     </Image.RenderTransform>
                                                 </Image>
-                                                <Image Margin="2,10,2,10" MouseUp="BtnDrawParabola2_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Parabola}" RenderTransformOrigin="0.5,0.5">
+                                                <Image Margin="2,10,2,10" MouseUp="BtnDrawParabola2_Click" Width="26" Source="{DynamicResource DrawShapeImageSource.Parabola}" RenderTransformOrigin="0.5,0.5"
+                                                       ToolTip="Parabola opening sideways" AutomationProperties.Name="Parabola, opening sideways">
                                                     <Image.RenderTransform>
                                                         <TransformGroup>
                                                             <ScaleTransform/>
@@ -1477,14 +1769,20 @@
                                                 </Image>
                                             </ui:SimpleStackPanel>
                                             <ui:SimpleStackPanel Height="50" Spacing="10" Orientation="Horizontal">
-                                                <Image Margin="15,11,2,11" MouseUp="BtnDrawRectangle_Click" Source="{DynamicResource DrawShapeImageSource.Rectangle}"/>
-                                                <Image Margin="6,10,2,10" MouseUp="BtnDrawCylinder_Click" Source="{DynamicResource DrawShapeImageSource.Cylinder}"/>
-                                                <Image Margin="8,12.5,0,10" MouseUp="BtnDrawCone_Click" Source="{DynamicResource DrawShapeImageSource.Cone}"/>
-                                                <Image Margin="5.5,12.5,2.5,10" MouseUp="BtnDrawCuboid_Click" Source="{DynamicResource DrawShapeImageSource.Cuboid}"/>
-                                                <Image Visibility="Collapsed" Margin="0,11.5,2.5,9.5" MouseUp="BtnDrawCuboid_Click" Source="{DynamicResource DrawShapeImageSource.Tetrahedron}"/>
+                                                <Image Margin="15,11,2,11" MouseUp="BtnDrawRectangle_Click" Source="{DynamicResource DrawShapeImageSource.Rectangle}"
+                                                       ToolTip="Rectangle" AutomationProperties.Name="Rectangle"/>
+                                                <Image Margin="6,10,2,10" MouseUp="BtnDrawCylinder_Click" Source="{DynamicResource DrawShapeImageSource.Cylinder}"
+                                                       ToolTip="Cylinder" AutomationProperties.Name="Cylinder"/>
+                                                <Image Margin="8,12.5,0,10" MouseUp="BtnDrawCone_Click" Source="{DynamicResource DrawShapeImageSource.Cone}"
+                                                       ToolTip="Cone" AutomationProperties.Name="Cone"/>
+                                                <Image Margin="5.5,12.5,2.5,10" MouseUp="BtnDrawCuboid_Click" Source="{DynamicResource DrawShapeImageSource.Cuboid}"
+                                                       ToolTip="Cuboid" AutomationProperties.Name="Cuboid"/>
+                                                <Image Visibility="Collapsed" Margin="0,11.5,2.5,9.5" MouseUp="BtnDrawCuboid_Click" Source="{DynamicResource DrawShapeImageSource.Tetrahedron}"
+                                                       ToolTip="Tetrahedron" AutomationProperties.Name="Tetrahedron"/>
                                                 <Viewbox Height="40" Margin="-4,-4,0,0">
                                                     <ui:SimpleStackPanel>
-                                                        <Image Height="55" Visibility="{Binding ElementName=GroupBoxBrandingVersion, Path=Visibility}" Source="Resources/logo2.png"/>
+                                                        <!-- Decorative branding, not a shape button. -->
+                                                        <Image Height="55" Cursor="Arrow" Visibility="{Binding ElementName=GroupBoxBrandingVersion, Path=Visibility}" Source="Resources/logo2.png"/>
                                                         <TextBlock Margin="0,-15,0,0" Visibility="{Binding ElementName=GroupBoxBrandingVersion, Path=Visibility}" Text="Screen Ink Master" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource FloatBarForeground}"/>
                                                     </ui:SimpleStackPanel>
                                                 </Viewbox>
@@ -1495,46 +1793,55 @@
                                                 <Run Text="Mathematics" FontWeight="SemiBold"/>
                                             </TextBlock>
                                             <ui:SimpleStackPanel Height="50" Spacing="10" Orientation="Horizontal">
-                                                <TextBlock Margin="16,16,0,16" Text="△" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawTriangle_Click" Cursor="Hand" ToolTip="Isosceles Triangle"/>
-                                                <TextBlock Margin="4,16,0,16" Text="⊿" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRightTriangle_Click" Cursor="Hand" ToolTip="Right Triangle"/>
-                                                <TextBlock Margin="4,16,0,16" Text="▲" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawEquilateralTriangle_Click" Cursor="Hand" ToolTip="Equilateral Triangle"/>
-                                                <TextBlock Margin="4,16,0,16" Text="◇" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRhombus_Click" Cursor="Hand" ToolTip="Rhombus"/>
-                                                <TextBlock Margin="4,16,0,16" Text="⏢" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawTrapezoid_Click" Cursor="Hand" ToolTip="Trapezoid"/>
+                                                <TextBlock Margin="16,16,0,16" Text="△" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawTriangle_Click" Cursor="Hand" ToolTip="Isosceles triangle" AutomationProperties.Name="Isosceles triangle"/>
+                                                <TextBlock Margin="4,16,0,16" Text="⊿" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRightTriangle_Click" Cursor="Hand" ToolTip="Right-angled triangle" AutomationProperties.Name="Right-angled triangle"/>
+                                                <TextBlock Margin="4,16,0,16" Text="▲" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawEquilateralTriangle_Click" Cursor="Hand" ToolTip="Equilateral triangle" AutomationProperties.Name="Equilateral triangle"/>
+                                                <TextBlock Margin="4,16,0,16" Text="◇" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRhombus_Click" Cursor="Hand" ToolTip="Rhombus" AutomationProperties.Name="Rhombus"/>
+                                                <TextBlock Margin="4,16,0,16" Text="⏢" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawTrapezoid_Click" Cursor="Hand" ToolTip="Trapezium" AutomationProperties.Name="Trapezium"/>
                                             </ui:SimpleStackPanel>
                                             <!-- Mathematical Shapes Row 2: Polygons & Angle -->
                                             <ui:SimpleStackPanel Height="50" Spacing="10" Orientation="Horizontal">
-                                                <TextBlock Margin="16,16,0,16" Text="⬠" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRegularPentagon_Click" Cursor="Hand" ToolTip="Regular Pentagon"/>
-                                                <TextBlock Margin="4,16,0,16" Text="⬡" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRegularHexagon_Click" Cursor="Hand" ToolTip="Regular Hexagon"/>
-                                                <TextBlock Margin="4,16,0,16" Text="∠" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawAngle_Click" Cursor="Hand" ToolTip="Angle"/>
+                                                <TextBlock Margin="16,16,0,16" Text="⬠" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRegularPentagon_Click" Cursor="Hand" ToolTip="Regular pentagon" AutomationProperties.Name="Regular pentagon"/>
+                                                <TextBlock Margin="4,16,0,16" Text="⬡" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawRegularHexagon_Click" Cursor="Hand" ToolTip="Regular hexagon" AutomationProperties.Name="Regular hexagon"/>
+                                                <TextBlock Margin="4,16,0,16" Text="∠" FontSize="18" Foreground="{DynamicResource FloatBarForeground}" MouseUp="BtnDrawAngle_Click" Cursor="Hand" ToolTip="Angle" AutomationProperties.Name="Angle"/>
                                             </ui:SimpleStackPanel>
                                         </ui:SimpleStackPanel>
                                     </Viewbox>
                                 </Border>
                             </Grid>
-                            <ui:SymbolIcon Symbol="Undo" Foreground="{DynamicResource FloatBarForeground}" Margin="0,0,-2,0"
+                            <ui:SymbolIcon x:Name="SymbolIconUndo" Symbol="Undo" Foreground="{DynamicResource FloatBarForeground}" Margin="0,0,-2,0"
+                                           Cursor="Hand" ToolTip="Undo" AutomationProperties.Name="Undo"
                                            Opacity="{Binding ElementName=BtnUndo, Path=IsEnabled, Converter={StaticResource IsEnabledToOpacityConverter}}"
                                            IsEnabled="{Binding ElementName=BtnUndo, Path=IsEnabled}"
                                            MouseUp="SymbolIconUndo_MouseUp" MouseDown="Border_MouseDown"/>
-                            <ui:SymbolIcon Symbol="Redo" Foreground="{DynamicResource FloatBarForeground}" Margin="-2,0,0,0"
+                            <ui:SymbolIcon x:Name="SymbolIconRedo" Symbol="Redo" Foreground="{DynamicResource FloatBarForeground}" Margin="-2,0,0,0"
+                                           Cursor="Hand" ToolTip="Redo" AutomationProperties.Name="Redo"
                                            Opacity="{Binding ElementName=BtnRedo, Path=IsEnabled, Converter={StaticResource IsEnabledToOpacityConverter}}"
                                            IsEnabled="{Binding ElementName=BtnRedo, Path=IsEnabled}"
                                            MouseUp="SymbolIconRedo_MouseUp" MouseDown="Border_MouseDown"/>
+                            <!-- Tooltip text is kept in sync with the lock state by UpdateGestureLockAffordance(). -->
                             <ui:SymbolIcon x:Name="LockSmithSymbol" 
                                            Symbol="Pin" Foreground="{DynamicResource FloatBarForeground}" Margin="-2,0,0,0"
+                                           Cursor="Hand"
+                                           ToolTip="Two-finger gestures are on. Tap to lock them."
+                                           AutomationProperties.Name="Lock two-finger gestures"
                                            MouseUp="SymbolIconPin_MouseUp" MouseDown="Border_MouseDown"/>
                         </ui:SimpleStackPanel>
                         <!-- Collapse Button: always visible in both cursor/desktop and writing mode (R1.1, R2.5, R7.1) -->
                         <ui:SimpleStackPanel Margin="0,5,10,5" Spacing="10"
                                              Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}">
                             <local:ClickSensitiveGrid x:Name="GridCollapseFloatingBar" Click="CollapseFloatingBar_Click"
-                                                      Cursor="Hand" ToolTip="Collapse toolbar">
+                                                      Cursor="Hand" ToolTip="Collapse the toolbar to a single button"
+                                                      AutomationProperties.Name="Collapse toolbar">
                                 <ui:SymbolIcon Symbol="Remove"
                                                Foreground="{DynamicResource FloatBarForeground}"/>
                             </local:ClickSensitiveGrid>
                         </ui:SimpleStackPanel>
                         <ui:SimpleStackPanel Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}">
-                            <Grid Width="20" Height="24" Margin="2,0,12,1">
-                                <Image Margin="-8" MouseDown="Border_MouseDown" MouseUp="ImageBlackboard_MouseUp">
+                            <Grid x:Name="GridWhiteboardButton" Width="20" Height="24" Margin="2,0,12,1">
+                                <Image Margin="-8" MouseDown="Border_MouseDown" MouseUp="ImageBlackboard_MouseUp"
+                                       Cursor="Hand" ToolTip="Switch between the screen overlay and the whiteboard"
+                                       AutomationProperties.Name="Whiteboard mode">
                                     <Image.Source>
                                         <DrawingImage>
                                             <DrawingImage.Drawing>
@@ -1549,16 +1856,33 @@
                                 </Image>
                             </Grid>
                             <Grid Margin="0,5,0,5" Visibility="{Binding ElementName=StackPanelPPTButtons, Path=Visibility}">
-                                <Image Source="{DynamicResource ResourceKey=SeewoImageSource.PPTExitNormal}" Visibility="{Binding ElementName=BtnPPTSlideShowEnd, Path=Visibility}" MouseDown="Border_MouseDown" MouseUp="ImagePPTControlEnd_MouseUp" Margin="-2,1,10,2"/>
+                                <Image Source="{DynamicResource ResourceKey=SeewoImageSource.PPTExitNormal}" Visibility="{Binding ElementName=BtnPPTSlideShowEnd, Path=Visibility}" MouseDown="Border_MouseDown" MouseUp="ImagePPTControlEnd_MouseUp" Margin="-2,1,10,2"
+                                       Cursor="Hand" ToolTip="End the slideshow"
+                                       AutomationProperties.Name="End slideshow"/>
                             </Grid>
                             <ui:SimpleStackPanel Margin="0,5,10,5" Spacing="10" Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}">
                                 <ui:SymbolIcon Name="SymbolIconExitCanvas" Symbol="Cancel" Cursor="Hand" ToolTip="Exit Screen Ink Master"
+                                               AutomationProperties.Name="Exit Screen Ink Master"
                                                Foreground="{DynamicResource FloatBarForeground}"
                                                MouseDown="Border_MouseDown" MouseUp="SymbolIconExit_MouseUp"/>
-                                <ui:SymbolIcon Margin="0,0,0,0" Symbol="Camera" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconScreenshot_MouseUp"/>
-                                <Grid Height="24" Width="20">
-                                    <ui:SymbolIcon Symbol="Repair" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconTools_MouseUp"/>
+                                <ui:SymbolIcon x:Name="SymbolIconScreenshot" Margin="0,0,0,0" Symbol="Camera" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconScreenshot_MouseUp"
+                                               Cursor="Hand" ToolTip="Save a screenshot of the screen with your ink"
+                                               AutomationProperties.Name="Screenshot"/>
+                                <Grid x:Name="GridQuickToolsButton" Height="24" Width="20">
+                                    <ui:SymbolIcon Symbol="Repair" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconTools_MouseUp"
+                                                   Cursor="Hand" ToolTip="Quick settings and extra tools"
+                                                   AutomationProperties.Name="Quick settings and tools"/>
                                     <Border Name="BorderTools" Margin="-95,-234,-8,33" CornerRadius="5" Background="White" BorderThickness="1" BorderBrush="{DynamicResource FloatBarBorderBrush}" Opacity="1">
+                                        <!-- Every icon in this panel is clickable, so they all get the hand cursor. -->
+                                        <Border.Resources>
+                                            <!-- BasedOn keeps the app-level SymbolIcon font size. -->
+                                            <Style TargetType="ui:SymbolIcon" BasedOn="{StaticResource {x:Type ui:SymbolIcon}}">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                            </Style>
+                                            <Style TargetType="Image">
+                                                <Setter Property="Cursor" Value="Hand"/>
+                                            </Style>
+                                        </Border.Resources>
                                         <ui:SimpleStackPanel>
                                             <Label Content="Quick Settings" FontSize="14" Foreground="{DynamicResource FloatBarForeground}"
                                                    HorizontalAlignment="Left" Margin="8,8"/>
@@ -1597,10 +1921,14 @@
                                             <Label Content="Ink" FontSize="14" Foreground="{DynamicResource FloatBarForeground}"
                                                    HorizontalAlignment="Left" Margin="8,8"/>
                                             <ui:SimpleStackPanel Orientation="Horizontal" Margin="12,0,0,0" Spacing="11">
-                                                <ui:SymbolIcon Symbol="Save" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconSaveStrokes_MouseUp"/>
-                                                <ui:SymbolIcon Symbol="OpenFile" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconOpenStrokes_MouseUp"/>
+                                                <ui:SymbolIcon Symbol="Save" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconSaveStrokes_MouseUp"
+                                                               ToolTip="Save the ink to a file" AutomationProperties.Name="Save ink"/>
+                                                <ui:SymbolIcon Symbol="OpenFile" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconOpenStrokes_MouseUp"
+                                                               ToolTip="Open a saved ink file" AutomationProperties.Name="Open ink file"/>
                                                 <Border Width="1" Height="20" BorderBrush="{DynamicResource FloatBarForeground}" Background="{DynamicResource FloatBarForeground}"/>
-                                                <Grid MouseDown="Border_MouseDown" MouseUp="GridInkReplayButton_MouseUp">
+                                                <Grid MouseDown="Border_MouseDown" MouseUp="GridInkReplayButton_MouseUp" Background="Transparent"
+                                                      Cursor="Hand" ToolTip="Replay how the ink was drawn"
+                                                      AutomationProperties.Name="Replay ink">
                                                     <ui:SymbolIcon Symbol="Edit" Foreground="{DynamicResource FloatBarForeground}"/>
                                                     <Image Source="{DynamicResource AndroidRefreshDrawingImage}" VerticalAlignment="Bottom" HorizontalAlignment="Right"
                                                            Margin="0,0,-3,-3" Width="11">
@@ -1611,7 +1939,8 @@
                                                    HorizontalAlignment="Left" Margin="8,8"/>
                                             <ui:SimpleStackPanel Margin="12,0,0,0" Spacing="11" Orientation="Horizontal">
                                                 <Grid Width="20" Height="24" Margin="0,0,0,2">
-                                                    <Image Margin="-7" MouseDown="Border_MouseDown" MouseUp="ImageCountdownTimer_MouseUp">
+                                                    <Image Margin="-7" MouseDown="Border_MouseDown" MouseUp="ImageCountdownTimer_MouseUp"
+                                                           ToolTip="Countdown timer" AutomationProperties.Name="Countdown timer">
                                                         <Image.Source>
                                                             <DrawingImage>
                                                                 <DrawingImage.Drawing>
@@ -1626,8 +1955,11 @@
                                                     </Image>
                                                 </Grid>
                                                 <Border Width="1" Height="20" BorderBrush="{DynamicResource FloatBarForeground}" Background="{DynamicResource FloatBarForeground}"/>
-                                                <ui:SymbolIcon Symbol="Shuffle" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconRand_MouseUp"/>
-                                                <Grid MouseUp="SymbolIconRandOne_MouseUp" MouseDown="Border_MouseDown">
+                                                <ui:SymbolIcon Symbol="Shuffle" Foreground="{DynamicResource FloatBarForeground}" MouseDown="Border_MouseDown" MouseUp="SymbolIconRand_MouseUp"
+                                                               ToolTip="Pick random names from your list" AutomationProperties.Name="Pick random names"/>
+                                                <Grid MouseUp="SymbolIconRandOne_MouseUp" MouseDown="Border_MouseDown" Background="Transparent"
+                                                      Cursor="Hand" ToolTip="Pick one random name"
+                                                      AutomationProperties.Name="Pick one random name">
                                                     <ui:SymbolIcon Symbol="Shuffle" Foreground="{DynamicResource FloatBarForeground}"/>
                                                     <Border CornerRadius="50" BorderBrush="{DynamicResource FloatBarForeground}" BorderThickness="1"
                                                             HorizontalAlignment="Center" Margin="-2,0,0,-2" VerticalAlignment="Bottom" Height="9" Width="9">
@@ -1653,6 +1985,8 @@
             <Border x:Name="BorderFloatingBarRestoreButton" Width="36" Height="36" CornerRadius="5"
                     Background="{DynamicResource FloatBarBackground}"
                     BorderThickness="1" BorderBrush="{DynamicResource FloatBarBorderBrush}"
+                    Cursor="Hand" ToolTip="Bring the toolbar back. Drag to move this button."
+                    AutomationProperties.Name="Restore toolbar"
                     MouseDown="RestoreFloatingBarButton_MouseDown" MouseUp="SymbolIconEmoji_MouseUp">
                 <ui:SimpleStackPanel Margin="0,5,0,5" Spacing="10" Orientation="Horizontal"
                                      HorizontalAlignment="Center">
