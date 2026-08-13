@@ -16,7 +16,7 @@ $PackageProject = Join-Path $RepoRoot "ScreenInkMaster.Package\ScreenInkMaster.P
 $Association = Join-Path $RepoRoot "ScreenInkMaster.Package\Package.StoreAssociation.xml"
 $Manifest = Join-Path $RepoRoot "ScreenInkMaster.Package\Package.appxmanifest"
 $OutputRoot = Join-Path $RepoRoot "StoreSubmission\BuildOutput"
-$PackageOutput = Join-Path $OutputRoot "AppPackages\"
+$PackageOutput = Join-Path $OutputRoot "AppPackages"
 $Logs = Join-Path $OutputRoot "Logs"
 
 New-Item -ItemType Directory -Force -Path $OutputRoot, $Logs | Out-Null
@@ -66,14 +66,9 @@ if (-not $SkipTests) {
 if ($LASTEXITCODE -ne 0) { throw "Release x86 desktop build failed." }
 
 Write-Host "Creating Store upload package..." -ForegroundColor Cyan
-& $msbuild $PackageProject /m /t:Rebuild `
-    /p:Configuration=$Configuration `
-    /p:Platform=$Platform `
-    /p:UapAppxPackageBuildMode=StoreUpload `
-    /p:AppxBundle=Always `
-    /p:AppxBundlePlatforms=$Platform `
-    /p:AppxPackageDir="$PackageOutput" `
-    /bl:"$Logs\msix-store-build.binlog"
+# Paths with spaces require careful quoting for MSBuild; use a single command string.
+$msixCmd = '"{0}" "{1}" /m /t:Rebuild /p:Configuration={2} /p:Platform={3} /p:UapAppxPackageBuildMode=StoreUpload /p:AppxBundle=Always /p:AppxBundlePlatforms={3} "/p:AppxPackageDir={4}" "/bl:{5}\msix-store-build.binlog"' -f $msbuild, $PackageProject, $Configuration, $Platform, $PackageOutput, $Logs
+cmd /c $msixCmd
 if ($LASTEXITCODE -ne 0) { throw "Store package build failed." }
 
 $upload = Get-ChildItem $OutputRoot -Recurse -File | Where-Object { $_.Extension -in @('.msixupload','.appxupload') } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
