@@ -13,7 +13,7 @@ The canonical values are also recorded in `../PARTNER_CENTER_VALUES.md`.
 | Default language | English (United States) / en-US |
 | Category | Productivity |
 | Architecture | x86 |
-| Version | 1.0.0.0 |
+| Version | 1.0.1.0 |
 | Base price | Free |
 | Free trial | No free trial |
 | Subscription | None |
@@ -27,6 +27,27 @@ The canonical values are also recorded in `../PARTNER_CENTER_VALUES.md`.
 | Discoverability | Available and discoverable in the Microsoft Store |
 | Markets | All available markets unless a legal/policy exclusion is required |
 
+## Existing Store association
+
+Screen Ink Master is already an existing published Store product. Do not create a
+new product and do not reserve the name again for this update.
+
+The manifest must preserve:
+- Package Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
+- Publisher subject/CN: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
+- Store ID: `9NLDWT91GR2K`
+
+`ScreenInkMaster.Package/Package.StoreAssociation.xml` may be required locally by
+Visual Studio/MSBuild to create the associated Store upload package. Keep that
+file local and untracked.
+
+Do not commit `Package.StoreAssociation.xml`.
+Do not commit a `.pfx`, `.p12`, `.cer`, `.snk`, certificate password, account
+credential, OTP, KYC file, bank/tax file, or recovery code.
+
+The publisher personally performs Microsoft login and the final Partner Center
+submission.
+
 ## Partner Center-assigned values
 
 These values must match the associated product in Partner Center and must never be
@@ -37,19 +58,3 @@ invented or copied from the upstream application:
 - Store ID and product ID
 - Store association identity values
 - signing relationship
-
-Associate `ScreenInkMaster.Package` through Visual Studio 2022 using
-**Publish → Associate App with the Store**.
-
-After association:
-
-- verify `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally,
-- verify `PartnerCenter.Placeholder` and `CN=PartnerCenterPlaceholder` are gone,
-- compare the manifest identity directly with Partner Center.
-
-Do not commit `Package.StoreAssociation.xml`.
-Do not commit a `.pfx`, `.p12`, `.cer`, `.snk`, certificate password, account
-credential, OTP, KYC file, bank/tax file, or recovery code.
-
-The publisher personally performs Microsoft login, identity verification,
-agreements, payment/tax setup, reservation, and final submission.

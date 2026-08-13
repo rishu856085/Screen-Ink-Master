@@ -11,7 +11,7 @@ required configuration.
 - Stable channel preferred
 - Windows 10 or Windows 11, 64-bit
 
-Visual Studio 2026 is not the target IDE for the first release.
+Visual Studio 2026 is not the target IDE for the current release.
 
 ## Required workload and components
 

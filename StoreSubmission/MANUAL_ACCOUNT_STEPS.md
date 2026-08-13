@@ -4,10 +4,9 @@ These steps cannot be performed by source-code automation because they require t
 
 1. Sign in to Partner Center with the publisher's Microsoft account.
 2. Complete or confirm the Windows developer account profile.
-3. Open Apps & Games and select **New product → MSIX or PWA app**.
-4. Check availability and reserve **Screen Ink Master**.
-5. Start the submission draft.
-6. In Visual Studio, associate the packaging project with the reserved product.
+3. Open Apps & Games and select the existing **Screen Ink Master** product.
+4. Choose **Start update** to begin the update submission.
+5. In Visual Studio, verify the packaging project association with the existing published product.
 7. Run `StoreSubmission/BUILD_STORE_PACKAGE.ps1` from Developer PowerShell for VS 2022.
 8. Upload the generated `.msixupload` in the Packages section.
 9. Paste the fields from `STORE_LISTING_FINAL.md` and upload the new assets/screenshots.

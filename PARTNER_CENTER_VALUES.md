@@ -1,19 +1,25 @@
 # Partner Center values
 
-Use these values after signing in to the Windows Apps & Games dashboard.
+Use these values when updating the existing **Screen Ink Master** product in the
+Windows Apps & Games dashboard. Do not create a new product or reserve the name
+again.
 
 | Field | Value |
 |---|---|
 | Product type | MSIX or PWA app |
 | Product name | Screen Ink Master |
+| Store ID | 9NLDWT91GR2K |
 | Publisher display name | Shankar Lal Yadav |
+| Package Identity Name | SHANKARLALYADAV.ScreenInkMaster |
+| Publisher subject/CN | CN=E4C552B4-D211-47D3-A707-F7A651F279AE |
 | Default language | English (United States) / en-US |
 | Category | Productivity |
 | Architecture | x86 |
-| Version | 1.0.0.0 |
-| Pricing model | Paid |
-| Free trial | Time-limited, 15 days, full features |
-| Suggested India launch price | Nearest available tier to INR 199 |
+| Version | 1.0.1.0 |
+| Pricing model | Free |
+| Free trial | No free trial |
+| Subscription | None |
+| Add-ons | None |
 | Support email | shakarlalyadav2525@gmail.com |
 | Source URL | https://github.com/rishu856085/Screen-Ink-Master |
 | Privacy URL | https://github.com/rishu856085/Screen-Ink-Master/blob/main/PRIVACY.md |
@@ -30,20 +36,16 @@ Do not invent, guess, or reuse upstream values:
 - Store association XML values
 - signing relationship
 
-After reserving the product, open `ScreenInkMaster.sln` in Visual Studio 2022.
-Right-click `ScreenInkMaster.Package`, choose
-**Publish → Associate App with the Store**, and select the reserved
-`Screen Ink Master` product.
+This is an update to the already-published Screen Ink Master product. The
+manifest must preserve the existing identity:
 
-Confirm that:
-
-- `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally,
-- the manifest no longer contains `PartnerCenter.Placeholder`, and
-- the manifest identity exactly matches Partner Center.
+- Package Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
+- Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
+- Store ID: `9NLDWT91GR2K`
 
 Do not commit `Package.StoreAssociation.xml`. It is intentionally ignored.
 Never commit a `.pfx`, certificate password, account credential, OTP, tax/bank
 document, government ID, or recovery code.
 
 The publisher must personally perform login, OTP, identity verification,
-agreements, payout/tax setup, name reservation, and final submission.
+agreements, payout/tax setup, and final submission.

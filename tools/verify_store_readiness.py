@@ -84,6 +84,7 @@ required = [
     "StoreSubmission/FREE_RELEASE_DECISION.md",
     "ScreenInkMaster/Configuration/StoreReleaseConfiguration.cs",
     "ScreenInkMaster.Tests/StoreReleaseConfigurationTests.cs",
+    "StoreSubmission/WHATS_NEW_1.0.1.txt",
 ]
 
 for item in required:
@@ -445,7 +446,7 @@ if re.search(
 ):
     errors.append(
         "Main project still advertises an x64 build even though the "
-        "first Store release remains x86-only."
+        "current Store release remains x86-only."
     )
 
 forbidden_package_patterns = [
@@ -542,7 +543,7 @@ solution = (root / "ScreenInkMaster.sln").read_text(encoding="utf-8-sig")
 if "Release|x86" not in solution or "Release|x64" in solution:
     errors.append(
         "Solution must expose Release|x86 and must not expose Release|x64 "
-        "for the first Store release."
+        "for the current Store release."
     )
 
 package_project = (
@@ -709,6 +710,11 @@ for stem in sorted(manifest_asset_stems - present_asset_stems):
 
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
+
+if 'Version="1.0.1.0"' not in manifest:
+    errors.append(
+        "Package manifest Version must be 1.0.1.0 for the current Store update."
+    )
 
 _target_device_families = re.findall(
     r'TargetDeviceFamily\s+Name="([^"]+)"',
@@ -901,6 +907,22 @@ if "Microsoft.Windows.SDK.Contracts" in app_project:
     errors.append(
         "Microsoft.Windows.SDK.Contracts must be removed for the free release."
     )
+
+_whats_new_path = root / "StoreSubmission/WHATS_NEW_1.0.1.txt"
+if _whats_new_path.exists():
+    _expected_whats_new = (
+        "Maintenance update for Microsoft Store distribution and release "
+        "reliability. No feature changes in this release; existing Screen Ink "
+        "Master tools and workflows remain unchanged."
+    )
+    _actual_whats_new = _whats_new_path.read_text(
+        encoding="utf-8-sig", errors="ignore"
+    ).strip()
+    if _actual_whats_new != _expected_whats_new:
+        errors.append(
+            "StoreSubmission/WHATS_NEW_1.0.1.txt does not match the approved "
+            "maintenance-release text."
+        )
 
 print("Screen Ink Master Store-readiness static verification")
 print("=" * 55)

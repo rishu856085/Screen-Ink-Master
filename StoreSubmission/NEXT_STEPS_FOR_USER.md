@@ -1,60 +1,95 @@
-# Exact next steps
+# Exact next steps for Microsoft Store update 1.0.1.0
 
-## Completed
+## Published baseline
 
-1. Corrected Screen Ink Master source is present on `main`.
-2. Project, package, test, executable, namespace, and x86 naming are established.
-3. Store package identity is associated in the manifest.
-4. Version 1.0 is configured as a completely free Store release with no trial or purchase UI.
+- Screen Ink Master is already published in Microsoft Store.
+- Store ID: `9NLDWT91GR2K`
+- Package Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
+- Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
+- Current published package version before this update: `1.0.0.0`
+- Update package version: `1.0.1.0`
+- Commercial model: Free; no trial, subscription, add-ons, or purchase runtime.
+- Device family: Windows Desktop only.
+- Architecture: x86 only.
 
-## Current step
+Do not create a new Partner Center product and do not reserve the app name again.
 
-5. Verify Partner Center **Pricing and availability** is set to **Free** with **No free trial**.
-6. Run local build, tests, verifier, and runtime regression on the free-release source.
-7. Generate the associated free x86 upload package.
-8. Capture final screenshots from the free build.
-9. Complete Partner Center properties, age ratings, packages, listing, and submission options.
-10. Submit for certification only after every section is complete and manual tests pass.
+## Source and validation order
 
-## Local validation commands
+Run from the latest `main`:
 
 ```powershell
+git fetch --prune origin
+git checkout main
+git pull --ff-only origin main
+git status
 python .\tools\verify_store_readiness.py
 powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_TEST_X86.ps1
 ```
 
-Expected executable after Release x86 build:
+Expected executable:
 
 ```text
 ScreenInkMaster\bin\x86\Release\ScreenInkMaster.exe
 ```
 
-Do not commit `Package.StoreAssociation.xml` or any certificate output.
+Run and record manual regression before committing the release.
+The Release x86 build is the only supported Store-update platform.
 
-After exact-HEAD CI passes:
+## Git and exact-final-HEAD gate
+
+After source verification and runtime checks:
+
+```powershell
+git status
+git add <only-intended-release-files>
+git commit -m "Prepare Microsoft Store maintenance update 1.0.1.0"
+git push origin main
+$FINAL_HEAD = git rev-parse HEAD
+$FINAL_HEAD
+```
+
+GitHub Actions `Windows x86 CI` must pass for exactly `$FINAL_HEAD`.
+
+Do not use an older successful CI run as release evidence.
+
+## Store package gate
+
+Only after exact-final-HEAD CI passes:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\StoreSubmission\BUILD_STORE_PACKAGE.ps1
 ```
 
-Verify a genuine `.msixupload` or `.appxupload`, record its SHA-256, test it on a clean Windows account, and run Windows App Certification Kit when supported.
+`ScreenInkMaster.Package/Package.StoreAssociation.xml` must exist locally for
+Store packaging. Do not commit `Package.StoreAssociation.xml`.
+
+Verify a genuine `.msixupload` or `.appxupload`, record its SHA-256, inspect the
+actual generated package/bundle, and run Windows App Certification Kit.
+
+## Partner Center update
+
+Open the existing product:
+
+`Screen Ink Master` -> `Start update`
+
+Then complete:
+
+1. `Packages` — upload the new associated `.msixupload` or `.appxupload`.
+2. Keep the app Free and do not enable a trial/subscription/add-ons.
+3. `Store listing` — use the exact What's new text from
+   `StoreSubmission/WHATS_NEW_1.0.1.txt`.
+4. `Submission options` — review publication timing and certification notes.
+5. Return to App overview and choose `Submit for certification`.
+
+Do not create a new Store product or reserve the name again.
 
 ## Do not commit
 
 - `Package.StoreAssociation.xml`
 - certificates or private keys
+- `.appx`, `.msix`, `.appxupload`, `.msixupload`
 - `StoreSubmission/BuildOutput/`
-- Partner Center screenshots or account information
-
-Release|x86 is the only first-Store-release build platform.
-
-## Partner Center listing checklist
-
-- Base price: Free
-- Free trial: No free trial
-- Public audience and discoverable
-- English (United States) listing with free-release screenshots and text
-- Privacy URL and GPL source URL
-- Reviewer notes from `StoreSubmission/CERTIFICATION_NOTES.txt`
-
-The publisher must personally click **Submit for certification** after all checks pass.
+- `bin/`, `obj/`, `.vs/`
+- Partner Center screenshots/account information
+- credentials, OTP, KYC, bank/tax or recovery information

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 - Microsoft Store maintenance update
+- Updated the Microsoft Store package version to `1.0.1.0`.
+- Preserved the existing Store identity, Windows Desktop target, and x86-only package architecture.
+- Preserved the free release model with no trial, subscription, paid add-ons, or purchase runtime.
+- Corrected Store-release documentation for the already-published product.
+- Removed the GitHub Store-package workflow that conflicted with local/untracked Store association metadata.
+- Kept managed shape recognition and late-bound local PowerPoint COM integration unchanged.
+- No application feature changes are included in this maintenance release.
+
 ## 1.0.0 - Store preparation
 
 - Rebranded user-facing product as Screen Ink Master.
@@ -14,4 +23,4 @@
 - Removed the original Store certificate and association references.
 - Prepared English x86-first MSIX metadata because the legacy ink-analysis component is 32-bit-required.
 
-This entry describes source preparation. A final release date must be added when the Store build is created and tested.
+This entry describes the source baseline used for the initial published Store release.

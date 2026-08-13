@@ -41,10 +41,10 @@ if (-not (Test-Path $PackageProject)) { throw "Packaging project not found: $Pac
 
 $manifestText = Get-Content -Raw $Manifest
 if ($manifestText -match 'Name="PartnerCenter\.Placeholder"' -or $manifestText -match 'Publisher="CN=PartnerCenterPlaceholder"') {
-    throw "Package identity is still a development placeholder. Reserve Screen Ink Master in Partner Center, then use Visual Studio: Publish -> Associate App with the Store."
+    throw "Package identity is still a development placeholder. Re-associate ScreenInkMaster.Package with the existing published Screen Ink Master product in Partner Center; do not create or reserve a new product."
 }
 if (-not (Test-Path $Association)) {
-    throw "Package.StoreAssociation.xml is missing. Associate the packaging project with the reserved Store product first."
+    throw "Package.StoreAssociation.xml is missing. Restore the existing local Store association for the published Screen Ink Master product through Visual Studio. Keep Package.StoreAssociation.xml local and untracked."
 }
 
 Write-Host "Cleaning generated output..." -ForegroundColor Cyan

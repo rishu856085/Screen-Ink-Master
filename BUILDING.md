@@ -1,11 +1,11 @@
 # Building Screen Ink Master
 
-## Supported first-release configuration
+## Supported Store-update configuration
 
 Screen Ink Master is a Windows WPF desktop application targeting .NET Framework
 4.7.2.
 
-The first Microsoft Store release must use:
+Microsoft Store updates currently use:
 
 - Solution: `ScreenInkMaster.sln`
 - Desktop project: `ScreenInkMaster/ScreenInkMaster.csproj`
@@ -14,12 +14,12 @@ The first Microsoft Store release must use:
 - Platform: `x86`
 - Executable: `ScreenInkMaster.exe`
 
-Do not switch the first release to x64 or ARM64. The first Store package remains
-x86 because that is the tested first-release architecture. An x86 application
-runs on normal x64 Windows through WOW64 compatibility.
+Do not switch a routine Store update to x64 or ARM64. The current supported
+Store architecture remains x86 until a separate architecture validation is
+explicitly completed.
 
-Step 8 removed legacy Ink Analysis DLLs and unofficial Office interop NuGet
-packages. Shape recognition uses the managed geometric recognizer only. Optional
+Legacy Ink Analysis DLLs and unofficial Office interop NuGet
+packages remain removed. Shape recognition uses the managed geometric recognizer only. Optional
 PowerPoint integration uses late-bound COM against a locally installed Office
 instance; Office binaries are not distributed with the app.
 
@@ -103,7 +103,7 @@ Select:
 
 Restore NuGet packages, build the desktop project, and confirm the executable is
 created at the expected path. Do not create or select a Release x64 or ARM64
-configuration for the first Store release.
+configuration for the current Store update.
 
 ## Manual desktop validation
 
@@ -136,15 +136,16 @@ Store packaging is blocked until all of the following are true:
 - manual runtime smoke tests are recorded
 - redistribution evidence for bundled fonts, icons, images, and third-party notices is
   completed
-- `Screen Ink Master` is reserved by the publisher in Partner Center
-- `ScreenInkMaster.Package` is associated with that reserved product
-- Partner Center replaces the manifest placeholders
-- `ScreenInkMaster.Package/Package.StoreAssociation.xml` exists locally
+- existing published Store identity in the manifest has been verified
+- Package Identity Name is SHANKARLALYADAV.ScreenInkMaster
+- Publisher is CN=E4C552B4-D211-47D3-A707-F7A651F279AE
+- ScreenInkMaster.Package/Package.StoreAssociation.xml exists locally
+- Package.StoreAssociation.xml remains untracked
+- final source commit has been pushed
+- exact-final-HEAD Windows x86 CI has passed
+- manual runtime regression has been recorded
 
 `Package.StoreAssociation.xml` is local Store-association metadata. Do not commit it. Never commit a private certificate or certificate password.
-
-Package Identity Name and Publisher CN must come directly from Partner Center.
-Do not invent or copy values from the upstream Ink Canvas application.
 
 ## Build the Store upload package
 
@@ -184,15 +185,15 @@ association, package generation, WACK, submission, certification, or approval.
 
 ## Microsoft Store release model
 
-Version 1.0 is a completely free Store release. Loose desktop builds and
-packaged Store builds provide the same feature access. The app does not query
-Microsoft Store licensing APIs, show purchase or trial UI, or block the workspace
-behind a license gate.
+Screen Ink Master remains a completely free Store app for version 1.0.1.0.
+Loose desktop builds and packaged Store builds provide the same feature access.
+The app does not query Microsoft Store licensing APIs, show purchase or trial UI,
+or block the workspace behind a license gate.
 
 Store association is used only for package identity and distribution metadata.
 `Package.StoreAssociation.xml` remains local and must not be committed.
 
-Associated identity values for version 1.0:
+Associated identity values for the current Store update:
 
 - Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
 - Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`

@@ -1,6 +1,6 @@
 # IARC age-rating questionnaire — suggested answers
 
-These answers assume the audited first release has no chat, user account, public content sharing, gambling, violence, sexual content, drugs, or unrestricted web browsing. Re-check every answer against the exact final build.
+These answers assume the audited current release has no chat, user account, public content sharing, gambling, violence, sexual content, drugs, or unrestricted web browsing. Re-check every answer against the exact final build.
 
 - Violence: No
 - Fear or horror: No

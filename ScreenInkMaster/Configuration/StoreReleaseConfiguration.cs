@@ -1,7 +1,7 @@
 namespace ScreenInkMaster.Configuration
 {
     /// <summary>
-    /// Version 1.0 Microsoft Store commercial configuration.
+    /// Current Microsoft Store free-release configuration.
     /// This is source-controlled and cannot be changed by a command-line,
     /// registry, environment-variable, settings-file, or remote switch.
     /// </summary>

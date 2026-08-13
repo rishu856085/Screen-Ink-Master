@@ -90,7 +90,7 @@ Productivity
 
 ## First release notes
 
-Initial Screen Ink Master release featuring premium pen cursors, effect pens, fading laser pointer mode, floating-toolbar collapse and restore, stylus scrolling, shape-recognition fallback, and Microsoft Store-managed updates.
+Initial Screen Ink Master release featuring premium pen cursors, effect pens, fading laser pointer mode, floating-toolbar collapse and restore, stylus scrolling, shape-recognition fallback, and Microsoft Store-managed updates. Subsequent maintenance updates preserve all existing tools and workflows.
 
 ## Copyright and trademark
 

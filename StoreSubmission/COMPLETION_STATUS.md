@@ -1,38 +1,56 @@
 # Current completion status
 
-## Completed in source
+## Published product baseline
+
+Screen Ink Master is already published in Microsoft Store.
+
+- Store ID: `9NLDWT91GR2K`
+- Published package version before this maintenance update: `1.0.0.0`
+- Package Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
+- Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
+- Commercial model: Free
+- Trial: None
+- Subscription: None
+- Paid add-ons: None
+- Architecture: x86
+- Device family: Windows Desktop
+
+## Source baseline already established
 
 - User-facing brand: Screen Ink Master
 - Internal solution/project/executable names: ScreenInkMaster
-- New logo, Store screenshots, and MSIX image assets
 - Original updater/notice server removed
-- GPL, privacy, source-code, Store-listing, and certification drafts added
-- x86 desktop build and Store-package automation prepared
-- Step 8 redistribution hardening completed:
-  - unofficial Office interop NuGet packages removed
-  - legacy Ink Analysis DLLs removed
-  - managed geometric recognizer is the sole shape engine
-  - late-bound PowerPoint COM adapter with polling state tracker
-  - OpenSourceNotices.txt and asset provenance inventory added
-- Store package identity associated in manifest
-- Version 1.0 converted to completely free release:
-  - paid/trial Store licensing runtime removed
-  - Buy Full Version and Refresh License controls removed
-  - license gate and trial countdown removed
-  - `StoreReleaseConfiguration.cs` documents free model
-  - free-release unit tests added
-  - documentation, privacy, listing, and verifier updated
+- GPL, privacy, source-code and third-party notices present
+- Legacy Ink Analysis DLLs removed
+- Unofficial Office interop NuGet packages removed
+- Managed geometric recognizer is the shape engine
+- PowerPoint integration uses late-bound local COM
+- Free-release configuration and tests are present
+- Store package identity is associated in the manifest
 
-## Not completed yet
+## 1.0.1.0 maintenance update source work
 
-- Partner Center free-pricing draft verification screenshot (publisher action)
-- Final free x86 upload package generation and content audit
-- Windows App Certification Kit on the final associated package
-- Final free-build screenshots uploaded to Partner Center
-- Store submission and certification approval
+- Bump package manifest from `1.0.0.0` to `1.0.1.0`.
+- Keep Store identity, publisher, Desktop target and x86 architecture unchanged.
+- Keep the free/no-trial/no-purchase runtime unchanged.
+- Correct stale first-release documentation.
+- Remove the GitHub Store packaging workflow that conflicts with local/untracked Store association metadata.
+- Track exact Store What's new text.
+- Preserve all existing app features.
 
-These remaining steps require the publisher's Microsoft account and completion of Partner Center listing work after local validation passes.
+## Release gates still requiring execution for the final commit
 
-## Post–free-conversion regression note
+- Static Store verifier passes.
+- Unit tests pass.
+- Release|x86 build passes.
+- Manual runtime regression passes.
+- Final source commit is pushed.
+- GitHub Actions Windows x86 CI passes for the exact final commit SHA.
+- Associated `.msixupload` or `.appxupload` is generated locally.
+- Package SHA-256 is recorded.
+- WACK passes against the generated app package/bundle.
+- Packaged install/upgrade regression passes.
+- Existing Partner Center product receives a new update submission.
+- Microsoft Store certification succeeds.
 
-Record a fresh runtime regression and final-build screenshot set locally before Store submission. PowerPoint integration must be tested with Office available before claiming that listing feature in certification.
+Do not mark any of the above execution gates as passed without actual evidence.
