@@ -185,7 +185,7 @@ association, package generation, WACK, submission, certification, or approval.
 
 ## Microsoft Store release model
 
-Screen Ink Master remains a completely free Store app for version 1.0.1.0.
+Screen Ink Master remains a completely free Store app for version 1.1.0.0.
 Loose desktop builds and packaged Store builds provide the same feature access.
 The app does not query Microsoft Store licensing APIs, show purchase or trial UI,
 or block the workspace behind a license gate.

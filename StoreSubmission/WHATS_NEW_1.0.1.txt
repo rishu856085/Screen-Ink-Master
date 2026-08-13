@@ -1,1 +1,0 @@
-Maintenance update for Microsoft Store distribution and release reliability. No feature changes in this release; existing Screen Ink Master tools and workflows remain unchanged.

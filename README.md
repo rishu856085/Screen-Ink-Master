@@ -57,7 +57,7 @@ and Screen Ink Master MSIX visual assets.
 
 This is an existing published Store product. Updates use the existing Store
 product and identity. Store association remains local and untracked. x86 remains
-the only supported Store architecture for this maintenance update.
+the only supported Store architecture for this feature update.
 
 The associated Microsoft Store package identity is
 `SHANKARLALYADAV.ScreenInkMaster` with publisher

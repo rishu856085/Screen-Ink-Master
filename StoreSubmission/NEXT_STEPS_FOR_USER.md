@@ -1,4 +1,4 @@
-# Exact next steps for Microsoft Store update 1.0.1.0
+# Exact next steps for Microsoft Store update 1.1.0.0
 
 ## Published baseline
 
@@ -7,7 +7,7 @@
 - Package Identity Name: `SHANKARLALYADAV.ScreenInkMaster`
 - Publisher: `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`
 - Current published package version before this update: `1.0.0.0`
-- Update package version: `1.0.1.0`
+- Update package version: `1.1.0.0`
 - Commercial model: Free; no trial, subscription, add-ons, or purchase runtime.
 - Device family: Windows Desktop only.
 - Architecture: x86 only.
@@ -43,7 +43,7 @@ After source verification and runtime checks:
 ```powershell
 git status
 git add <only-intended-release-files>
-git commit -m "Prepare Microsoft Store maintenance update 1.0.1.0"
+git commit -m "Correct Store feature update version to 1.1.0.0"
 git push origin main
 $FINAL_HEAD = git rev-parse HEAD
 $FINAL_HEAD
@@ -78,7 +78,7 @@ Then complete:
 1. `Packages` — upload the new associated `.msixupload` or `.appxupload`.
 2. Keep the app Free and do not enable a trial/subscription/add-ons.
 3. `Store listing` — use the exact What's new text from
-   `StoreSubmission/WHATS_NEW_1.0.1.txt`.
+   `StoreSubmission/WHATS_NEW_1.1.0.txt`.
 4. `Submission options` — review publication timing and certification notes.
 5. Return to App overview and choose `Submit for certification`.
 

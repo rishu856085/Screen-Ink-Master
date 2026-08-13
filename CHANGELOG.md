@@ -1,13 +1,11 @@
 # Changelog
 
-## 1.0.1 - Microsoft Store maintenance update
-- Updated the Microsoft Store package version to `1.0.1.0`.
-- Preserved the existing Store identity, Windows Desktop target, and x86-only package architecture.
-- Preserved the free release model with no trial, subscription, paid add-ons, or purchase runtime.
-- Corrected Store-release documentation for the already-published product.
-- Removed the GitHub Store-package workflow that conflicted with local/untracked Store association metadata.
+## 1.1.0 - Microsoft Store feature update
+- Added a compact pen thickness stepper for faster pen-size adjustments.
+- Refreshed Microsoft Store package visual assets.
+- Preserved the existing Store identity, Windows Desktop target, x86-only architecture, and free/no-trial release model.
 - Kept managed shape recognition and late-bound local PowerPoint COM integration unchanged.
-- No application feature changes are included in this maintenance release.
+- Updated Store release tooling and documentation for the existing published product.
 
 ## 1.0.0 - Store preparation
 

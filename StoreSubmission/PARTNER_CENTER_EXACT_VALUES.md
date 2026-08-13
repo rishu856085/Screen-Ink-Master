@@ -13,7 +13,7 @@ The canonical values are also recorded in `../PARTNER_CENTER_VALUES.md`.
 | Default language | English (United States) / en-US |
 | Category | Productivity |
 | Architecture | x86 |
-| Version | 1.0.1.0 |
+| Version | 1.1.0.0 |
 | Base price | Free |
 | Free trial | No free trial |
 | Subscription | None |

@@ -84,7 +84,7 @@ required = [
     "StoreSubmission/FREE_RELEASE_DECISION.md",
     "ScreenInkMaster/Configuration/StoreReleaseConfiguration.cs",
     "ScreenInkMaster.Tests/StoreReleaseConfigurationTests.cs",
-    "StoreSubmission/WHATS_NEW_1.0.1.txt",
+    "StoreSubmission/WHATS_NEW_1.1.0.txt",
 ]
 
 for item in required:
@@ -711,9 +711,9 @@ for stem in sorted(manifest_asset_stems - present_asset_stems):
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
 
-if 'Version="1.0.1.0"' not in manifest:
+if 'Version="1.1.0.0"' not in manifest:
     errors.append(
-        "Package manifest Version must be 1.0.1.0 for the current Store update."
+        "Package manifest Version must be 1.1.0.0 for the current Store update."
     )
 
 _target_device_families = re.findall(
@@ -908,20 +908,19 @@ if "Microsoft.Windows.SDK.Contracts" in app_project:
         "Microsoft.Windows.SDK.Contracts must be removed for the free release."
     )
 
-_whats_new_path = root / "StoreSubmission/WHATS_NEW_1.0.1.txt"
+_whats_new_path = root / "StoreSubmission/WHATS_NEW_1.1.0.txt"
 if _whats_new_path.exists():
     _expected_whats_new = (
-        "Maintenance update for Microsoft Store distribution and release "
-        "reliability. No feature changes in this release; existing Screen Ink "
-        "Master tools and workflows remain unchanged."
+        "Added a compact pen thickness stepper for faster pen-size "
+        "adjustments and refreshed Microsoft Store visual assets."
     )
     _actual_whats_new = _whats_new_path.read_text(
         encoding="utf-8-sig", errors="ignore"
     ).strip()
     if _actual_whats_new != _expected_whats_new:
         errors.append(
-            "StoreSubmission/WHATS_NEW_1.0.1.txt does not match the approved "
-            "maintenance-release text."
+            "StoreSubmission/WHATS_NEW_1.1.0.txt does not match the approved "
+            "feature-update text."
         )
 
 print("Screen Ink Master Store-readiness static verification")

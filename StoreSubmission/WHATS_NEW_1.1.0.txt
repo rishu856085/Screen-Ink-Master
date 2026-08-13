@@ -1,0 +1,1 @@
+Added a compact pen thickness stepper for faster pen-size adjustments and refreshed Microsoft Store visual assets.

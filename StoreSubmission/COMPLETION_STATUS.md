@@ -28,9 +28,11 @@ Screen Ink Master is already published in Microsoft Store.
 - Free-release configuration and tests are present
 - Store package identity is associated in the manifest
 
-## 1.0.1.0 maintenance update source work
+## 1.1.0.0 feature update source work
 
-- Bump package manifest from `1.0.0.0` to `1.0.1.0`.
+- Bump package manifest from `1.0.0.0` to `1.1.0.0`.
+- Added compact pen thickness stepper (user-visible feature absent from published 1.0.0.0).
+- Refreshed Microsoft Store visual assets.
 - Keep Store identity, publisher, Desktop target and x86 architecture unchanged.
 - Keep the free/no-trial/no-purchase runtime unchanged.
 - Correct stale first-release documentation.
