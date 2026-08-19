@@ -1,0 +1,1 @@
+New: Lasso eraser - draw a loop to erase every stroke it touches. New: Configurable keyboard shortcuts with optional system-wide hotkeys. Improved: Pen thickness is now adjustable from the colour swatch long-press menu.

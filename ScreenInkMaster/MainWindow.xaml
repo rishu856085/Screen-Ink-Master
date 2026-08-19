@@ -170,6 +170,14 @@
                 </DrawingAttributes>
             </InkCanvas.DefaultDrawingAttributes>-->
         </local:EffectInkCanvas>
+        <!-- Lasso eraser outline. Drawn above the ink but never hit-tested, so it
+             cannot steal the pointer from the gesture that is drawing it. -->
+        <Polyline x:Name="LassoEraserPreview" Panel.ZIndex="90"
+                  IsHitTestVisible="False" Visibility="Collapsed"
+                  Stroke="#FF0078D7" StrokeThickness="1.5"
+                  StrokeDashArray="4 3"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeLineJoin="Round" SnapsToDevicePixels="True"/>
         <Grid Visibility="{Binding ElementName=inkCanvas, Path=Visibility}">
             <Grid Name="GridInkCanvasSelectionCover"
                   MouseDown="GridInkCanvasSelectionCover_MouseDown"
@@ -473,6 +481,7 @@
                         <ListBoxItem Content="Shape Recognition" Padding="12,9"/>
                         <ListBoxItem Content="Appearance" Padding="12,9"/>
                         <ListBoxItem Content="Toolbar" Padding="12,9"/>
+                        <ListBoxItem Content="Shortcuts" Padding="12,9"/>
                         <ListBoxItem Content="Presentation" Padding="12,9"/>
                         <ListBoxItem Content="Advanced" Padding="12,9"/>
                         <ListBoxItem Content="About" Padding="12,9"/>
@@ -643,6 +652,12 @@
                         </GroupBox>
                         <GroupBox Header="Eraser">
                             <ui:SimpleStackPanel Spacing="12">
+                                <TextBlock Text="Eraser Tool"  FontFamily="Microsoft YaHei UI" FontSize="14"/>
+                                <ComboBox Name="ComboBoxEraserToolMode" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxEraserToolMode_SelectionChanged">
+                                    <ComboBoxItem Content="Normal (point / stroke)" FontFamily="Microsoft YaHei UI"/>
+                                    <ComboBoxItem Content="Lasso (circle the ink)" FontFamily="Microsoft YaHei UI"/>
+                                </ComboBox>
+                                <TextBlock Text="Normal rubs ink out where you drag. Lasso erases every stroke the loop you draw touches. You can also long-press the toolbar eraser to switch." TextWrapping="Wrap" Foreground="#666666"/>
                                 <TextBlock Text="Eraser Mode"  FontFamily="Microsoft YaHei UI" FontSize="14"/>
                                 <ComboBox Name="ComboBoxEraserType" FontFamily="Microsoft YaHei UI" SelectedIndex="0" SelectionChanged="ComboBoxEraserType_OnSelectionChanged">
                                     <ComboBoxItem Content="Toggle" FontFamily="Microsoft YaHei UI"/>
@@ -834,6 +849,12 @@
                             </ui:SimpleStackPanel>
                         </GroupBox>
                         </StackPanel>
+
+                        <!-- ========== Shortcuts ==========
+                             The groups on this page are built in code by
+                             EnsureShortcutSettingsSection(), because one row per action is
+                             generated from the shortcut list rather than hand-written. -->
+                        <StackPanel Name="SettingsPageShortcuts" Visibility="Collapsed"/>
 
                         <!-- ========== Presentation ========== -->
                         <StackPanel Name="SettingsPagePresentation" Visibility="Collapsed">
@@ -1433,42 +1454,42 @@
                             </local:ClickSensitiveGrid>
                             <ui:SimpleStackPanel Orientation="{Binding ElementName=StackPanelFloatingBar, Path=Orientation}" Spacing="8" Margin="0,1">
                                 <Border Name="BorderPenColorBlack" Background="{Binding ElementName=BtnColorBlack, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorBlack_MouseUp" CornerRadius="100"
-                                    Cursor="Hand" ToolTip="Black pen" AutomationProperties.Name="Black pen"
+                                    Cursor="Hand" ToolTip="Black pen. Long-press for pen thickness and colour options." AutomationProperties.Name="Black pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorBlack, Path=ActualHeight}" Tag="0">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorBlackContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorRed" Background="{Binding ElementName=BtnColorRed, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorRed_MouseUp" CornerRadius="100"
-                                    Cursor="Hand" ToolTip="Red pen" AutomationProperties.Name="Red pen"
+                                    Cursor="Hand" ToolTip="Red pen. Long-press for pen thickness and colour options." AutomationProperties.Name="Red pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorRed, Path=ActualHeight}" Tag="1">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorRedContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorGreen" Background="{Binding ElementName=BtnColorGreen, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorGreen_MouseUp" CornerRadius="100"
-                                    Cursor="Hand" ToolTip="Green pen" AutomationProperties.Name="Green pen"
+                                    Cursor="Hand" ToolTip="Green pen. Long-press for pen thickness and colour options." AutomationProperties.Name="Green pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorGreen, Path=ActualHeight}" Tag="2">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorGreenContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorBlue" Background="{Binding ElementName=BtnColorBlue, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorBlue_MouseUp" CornerRadius="100"
-                                    Cursor="Hand" ToolTip="Blue pen" AutomationProperties.Name="Blue pen"
+                                    Cursor="Hand" ToolTip="Blue pen. Long-press for pen thickness and colour options." AutomationProperties.Name="Blue pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorBlue, Path=ActualHeight}" Tag="3">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorBlueContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorYellow" Background="{Binding ElementName=BtnColorYellow, Path=Background}" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorYellow_MouseUp" CornerRadius="100"
-                                    Cursor="Hand" ToolTip="Yellow pen" AutomationProperties.Name="Yellow pen"
+                                    Cursor="Hand" ToolTip="Yellow pen. Long-press for pen thickness and colour options." AutomationProperties.Name="Yellow pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Tag="4">
                                     <Viewbox Opacity="{Binding ElementName=ViewboxBtnColorYellowContent, Path=Opacity}" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="White"/>
                                     </Viewbox>
                                 </Border>
                                 <Border Name="BorderPenColorWhite" Background="White" CornerRadius="100" MouseDown="BorderPenColor_MouseDown" MouseUp="BorderPenColorWhite_MouseUp"
-                                    Cursor="Hand" ToolTip="White pen" AutomationProperties.Name="White pen"
+                                    Cursor="Hand" ToolTip="White pen. Long-press for pen thickness and colour options." AutomationProperties.Name="White pen" AutomationProperties.HelpText="Long-press to change pen thickness or this swatch colour."
                                     Width="{Binding ElementName=BorderPenColorYellow, Path=ActualHeight}" Tag="5">
                                     <Viewbox Name="ViewboxBtnColorWhiteContent" Opacity="0" Margin="6">
                                         <ui:SymbolIcon Symbol="Accept" Foreground="Black"/>
@@ -1560,8 +1581,10 @@
                             <!-- Wrapper carries the user's "show this button" choice so EraserContainer
                                  keeps its existing binding to the side panel eraser button. -->
                             <Grid x:Name="GridEraserButton">
-                            <Grid x:Name="EraserContainer" Width="21" Height="24" Margin="0,1.5,-2,0" MouseDown="Border_MouseDown" MouseUp="ImageEraser_MouseUp" Visibility="{Binding ElementName=BtnErase, Path=Visibility}"
-                                  Cursor="Hand" ToolTip="Eraser" AutomationProperties.Name="Eraser"
+                            <Grid x:Name="EraserContainer" Width="21" Height="24" Margin="0,1.5,-2,0" MouseDown="EraserContainer_MouseDown" MouseUp="ImageEraser_MouseUp" Visibility="{Binding ElementName=BtnErase, Path=Visibility}"
+                                  Cursor="Hand" ToolTip="Eraser. Long-press to switch between Normal and Lasso."
+                                  AutomationProperties.Name="Eraser"
+                                  AutomationProperties.HelpText="Activate the eraser. Long-press to choose Normal or Lasso."
                                   Background="Transparent">
                                 <Image Name="ImageEraser" Margin="0,-4,-1,-2" Source="{DynamicResource ImageSource.RubberNormal}" RenderTransformOrigin="0.5,0.5"/>
                                 <Image Name="ImageEraserMask" Visibility="{Binding Visibility, ElementName=ImageEraser, Converter={StaticResource VisibilityConverter}}" Margin="0,-2.5,0,0" RenderTransformOrigin="0.5,0.5">
@@ -1615,6 +1638,41 @@
                                     </Image.Source>
                                 </Image>
                             </Grid>
+                            <!-- Eraser tool picker. Opened by a long press on the eraser so a
+                                 plain tap keeps working as the usual one-touch eraser. -->
+                            <Border x:Name="BorderEraserSettings" Visibility="Collapsed"
+                                    Background="{DynamicResource FloatBarBackground}"
+                                    BorderBrush="{DynamicResource FloatBarBorderBrush}" BorderThickness="1"
+                                    CornerRadius="8" Margin="-95,-150,-95,30" Padding="10">
+                                <StackPanel>
+                                    <TextBlock Text="Eraser tool" FontWeight="SemiBold" FontSize="13"
+                                               Foreground="{DynamicResource FloatBarForeground}" Margin="0,0,0,8"/>
+                                    <local:ClickSensitiveGrid x:Name="GridEraserModeNormal" Height="34"
+                                                              Click="BorderEraserModeNormal_Click" Cursor="Hand"
+                                                              Background="Transparent"
+                                                              ToolTip="Rub ink out where you drag"
+                                                              AutomationProperties.Name="Normal eraser">
+                                        <Border CornerRadius="4"
+                                                Background="#330078D7" BorderBrush="#FF0078D7" BorderThickness="1"/>
+                                        <TextBlock Text="Normal  (point / stroke)" FontSize="12" Margin="8,0,0,0"
+                                                   Foreground="{DynamicResource FloatBarForeground}"
+                                                   VerticalAlignment="Center"/>
+                                    </local:ClickSensitiveGrid>
+                                    <local:ClickSensitiveGrid x:Name="GridEraserModeLasso" Height="34" Margin="0,4,0,0"
+                                                              Click="BorderEraserModeLasso_Click" Cursor="Hand"
+                                                              Background="Transparent"
+                                                              ToolTip="Draw a loop; every stroke it touches is erased"
+                                                              AutomationProperties.Name="Lasso eraser">
+                                        <Border CornerRadius="4" Visibility="Collapsed"
+                                                Background="#330078D7" BorderBrush="#FF0078D7" BorderThickness="1"/>
+                                        <TextBlock Text="Lasso  (circle the ink)" FontSize="12" Margin="8,0,0,0"
+                                                   Foreground="{DynamicResource FloatBarForeground}"
+                                                   VerticalAlignment="Center"/>
+                                    </local:ClickSensitiveGrid>
+                                    <TextBlock Text="Long-press the eraser to reopen this." FontSize="10"
+                                               Foreground="Gray" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
                             </Grid>
                             <Grid x:Name="GridDeleteButton" Margin="0,0,0,0" Width="20">
                                 <ui:SymbolIcon Name="SymbolIconDelete" Symbol="Delete" Foreground="{DynamicResource FloatBarForeground}" 

@@ -18,6 +18,8 @@ namespace ScreenInkMaster
         public Gesture Gesture { get; set; } = new Gesture();
         [JsonProperty("inkToShape")]
         public InkToShape InkToShape { get; set; } = new InkToShape();
+        [JsonProperty("shortcuts")]
+        public Shortcuts Shortcuts { get; set; } = new Shortcuts();
         [JsonProperty("startup")]
         public Startup Startup { get; set; } = new Startup();
         [JsonProperty("toolbarButtons")]
@@ -100,6 +102,13 @@ namespace ScreenInkMaster
         public int EraserSize { get; set; } = 2;
         [JsonProperty("eraserType")]
         public int EraserType { get; set; } = 0; // 0 - Toggle mode     1 - Area eraser    2 - Stroke eraser
+        /// <summary>
+        /// Which eraser tool the eraser button activates.
+        /// 0 = Normal (the point/stroke eraser controlled by <see cref="EraserType"/>),
+        /// 1 = Lasso (draw a loop; every stroke touching it is removed).
+        /// </summary>
+        [JsonProperty("eraserToolMode")]
+        public int EraserToolMode { get; set; } = 0;
         [JsonProperty("hideStrokeWhenSelecting")]
         public bool HideStrokeWhenSelecting { get; set; } = true;
 

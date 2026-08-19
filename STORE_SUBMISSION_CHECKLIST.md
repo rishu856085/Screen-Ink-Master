@@ -8,7 +8,7 @@ again.
 - [ ] Confirm Store ID `9NLDWT91GR2K`.
 - [ ] Confirm package identity `SHANKARLALYADAV.ScreenInkMaster`.
 - [ ] Confirm publisher CN `CN=E4C552B4-D211-47D3-A707-F7A651F279AE`.
-- [ ] Confirm manifest version is `1.1.0.0`.
+- [ ] Confirm manifest version is `1.2.0.0`.
 - [ ] Confirm the package targets `Windows.Desktop` only.
 - [ ] Use `Release|x86` only.
 - [ ] Confirm the app remains Free with no trial, subscription, paid add-ons, or purchase runtime.
@@ -30,11 +30,11 @@ again.
 - [ ] Record the upload package SHA-256.
 - [ ] Run Windows App Certification Kit against the generated app package/bundle and review the report.
 - [ ] Install/upgrade-test the packaged build on Windows before Store upload.
-- [ ] Create matching GPL source tag `v1.1.0-store` only for the exact Store source commit.
+- [ ] Create matching GPL source tag `v1.2.0-store` only for the exact Store source commit.
 - [ ] In Partner Center open the existing `Screen Ink Master` product and choose **Start update**.
 - [ ] Upload the new package under **Packages**.
 - [ ] Keep pricing Free and keep trial/subscription/add-ons disabled.
-- [ ] Put the exact contents of `StoreSubmission/WHATS_NEW_1.1.0.txt` in **What's new in this version**.
+- [ ] Put the exact contents of `StoreSubmission/WHATS_NEW_1.2.0.txt` in **What's new in this version**.
 - [ ] Review **Store listing**.
 - [ ] Review **Submission options** and certification notes.
 - [ ] Submit the existing product for certification only after every required section is complete.

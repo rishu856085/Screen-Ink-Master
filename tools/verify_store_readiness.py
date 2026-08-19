@@ -85,6 +85,7 @@ required = [
     "ScreenInkMaster/Configuration/StoreReleaseConfiguration.cs",
     "ScreenInkMaster.Tests/StoreReleaseConfigurationTests.cs",
     "StoreSubmission/WHATS_NEW_1.1.0.txt",
+    "StoreSubmission/WHATS_NEW_1.2.0.txt",
 ]
 
 for item in required:
@@ -711,9 +712,9 @@ for stem in sorted(manifest_asset_stems - present_asset_stems):
 if "<DisplayName>Screen Ink Master</DisplayName>" not in manifest:
     errors.append("Store display name is not Screen Ink Master.")
 
-if 'Version="1.1.0.0"' not in manifest:
+if 'Version="1.2.0.0"' not in manifest:
     errors.append(
-        "Package manifest Version must be 1.1.0.0 for the current Store update."
+        "Package manifest Version must be 1.2.0.0 for the current Store update."
     )
 
 _target_device_families = re.findall(
@@ -920,6 +921,22 @@ if _whats_new_path.exists():
     if _actual_whats_new != _expected_whats_new:
         errors.append(
             "StoreSubmission/WHATS_NEW_1.1.0.txt does not match the approved "
+            "feature-update text."
+        )
+
+_whats_new_1_2_path = root / "StoreSubmission/WHATS_NEW_1.2.0.txt"
+if _whats_new_1_2_path.exists():
+    _expected_whats_new_1_2 = (
+        "New: Lasso eraser - draw a loop to erase every stroke it touches. "
+        "New: Configurable keyboard shortcuts with optional system-wide hotkeys. "
+        "Improved: Pen thickness is now adjustable from the colour swatch long-press menu."
+    )
+    _actual_whats_new_1_2 = _whats_new_1_2_path.read_text(
+        encoding="utf-8-sig", errors="ignore"
+    ).strip()
+    if _actual_whats_new_1_2 != _expected_whats_new_1_2:
+        errors.append(
+            "StoreSubmission/WHATS_NEW_1.2.0.txt does not match the approved "
             "feature-update text."
         )
 

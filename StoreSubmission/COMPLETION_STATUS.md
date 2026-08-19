@@ -28,6 +28,16 @@ Screen Ink Master is already published in Microsoft Store.
 - Free-release configuration and tests are present
 - Store package identity is associated in the manifest
 
+## 1.2.0.0 feature update source work
+
+- Bump package manifest from `1.1.0.0` to `1.2.0.0`.
+- Added lasso eraser (draw a loop to erase every stroke it touches).
+- Added configurable keyboard shortcuts with optional system-wide hotkeys.
+- Pen thickness now adjustable from the colour swatch long-press menu.
+- Keep Store identity, publisher, Desktop target and x86 architecture unchanged.
+- Keep the free/no-trial/no-purchase runtime unchanged.
+- Updated Store release tooling and documentation for version 1.2.0.0.
+
 ## 1.1.0.0 feature update source work
 
 - Bump package manifest from `1.0.0.0` to `1.1.0.0`.

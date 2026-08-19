@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - Microsoft Store feature update
+- Added lasso eraser: draw a loop to erase every stroke it touches.
+- Added configurable keyboard shortcuts with optional system-wide hotkeys.
+- Pen thickness is now adjustable from the colour swatch long-press menu.
+- Preserved the existing Store identity, Windows Desktop target, x86-only architecture, and free/no-trial release model.
+
 ## 1.1.0 - Microsoft Store feature update
 - Added a compact pen thickness stepper for faster pen-size adjustments.
 - Refreshed Microsoft Store package visual assets.

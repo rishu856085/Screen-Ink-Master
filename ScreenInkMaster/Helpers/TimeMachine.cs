@@ -80,6 +80,25 @@ namespace ScreenInkMaster.Helpers
         }
 
         /// <summary>
+        /// Records a lasso erase together with the position each stroke held in the
+        /// collection. Plain erase history appends on undo, which would lift a stroke
+        /// that used to sit underneath others to the top; the index map restores the
+        /// original draw order instead.
+        /// </summary>
+        public void CommitLassoEraseHistory(StrokeCollection strokes, Dictionary<Stroke, int> strokeIndexMap)
+        {
+            if (strokes == null || strokes.Count == 0) return;
+
+            if (_currentIndex + 1 < _currentStrokeHistory.Count)
+            {
+                _currentStrokeHistory.RemoveRange(_currentIndex + 1, (_currentStrokeHistory.Count - 1) - _currentIndex);
+            }
+            _currentStrokeHistory.Add(new TimeMachineHistory(strokes, strokeIndexMap));
+            _currentIndex = _currentStrokeHistory.Count - 1;
+            NotifyUndoRedoState();
+        }
+
+        /// <summary>
         /// Swaps a stroke inside the most recent user input entry.
         /// Used when a freshly collected stroke is replaced by an effect stroke, so undo/redo
         /// keeps exactly one step instead of recording the discarded original as well.
@@ -167,6 +186,22 @@ namespace ScreenInkMaster.Helpers
         //Note: Tuple Value1 is initial value; Value2 is changed value
         public Dictionary<Stroke, Tuple<StylusPointCollection, StylusPointCollection>> StylusPointDictionary;
         public Dictionary<Stroke, Tuple<DrawingAttributes, DrawingAttributes>> DrawingAttributes;
+        /// <summary>
+        /// Position each erased stroke held in the canvas collection. Only set for
+        /// <see cref="TimeMachineHistoryType.LassoErase" />, so undo can put strokes
+        /// back at their original depth instead of on top.
+        /// </summary>
+        public Dictionary<Stroke, int> StrokeIndexMap;
+
+        public TimeMachineHistory(StrokeCollection currentStroke, Dictionary<Stroke, int> strokeIndexMap)
+        {
+            CommitType = TimeMachineHistoryType.LassoErase;
+            CurrentStroke = currentStroke;
+            StrokeIndexMap = strokeIndexMap;
+            StrokeHasBeenCleared = true;
+            ReplacedStroke = null;
+        }
+
         public TimeMachineHistory(StrokeCollection currentStroke, TimeMachineHistoryType commitType, bool strokeHasBeenCleared)
         {
             CommitType = commitType;
@@ -199,6 +234,8 @@ namespace ScreenInkMaster.Helpers
         ShapeRecognition,
         Clear,
         Manipulation,
-        DrawingAttributes
+        DrawingAttributes,
+        /// <summary>Lasso erase, which restores strokes at their original index.</summary>
+        LassoErase
     }
 }

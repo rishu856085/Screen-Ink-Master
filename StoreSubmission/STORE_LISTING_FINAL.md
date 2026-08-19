@@ -51,6 +51,8 @@ Screen Ink Master is open-source software licensed under GNU GPL version 3. It i
 - Draw with pen, touch, or mouse
 - Premium pen cursor designs
 - Rainbow, neon, glow, and standard ink styles
+- Lasso eraser: draw a loop to erase strokes
+- Configurable keyboard shortcuts with optional system-wide hotkeys
 - Fading laser pointer mode
 - Floating toolbar with collapse and restore
 - Undo and redo

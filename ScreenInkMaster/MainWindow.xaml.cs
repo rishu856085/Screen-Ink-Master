@@ -81,6 +81,7 @@ namespace ScreenInkMaster
             timeMachine.OnRedoStateChanged += TimeMachine_OnRedoStateChanged;
             timeMachine.OnUndoStateChanged += TimeMachine_OnUndoStateChanged;
             inkCanvas.Strokes.StrokesChanged += StrokesOnStrokesChanged;
+            HookLassoEraserInput();
 
             Microsoft.Win32.SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
         }
@@ -398,6 +399,14 @@ namespace ScreenInkMaster
             ApplyPenCursor();
             if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink) forcePointEraser = !forcePointEraser;
 
+            // Drawing or selecting means the eraser is no longer the active tool,
+            // so the lasso must stand down to avoid swallowing the next drag.
+            if (inkCanvas1.EditingMode == InkCanvasEditingMode.Ink
+                || inkCanvas1.EditingMode == InkCanvasEditingMode.Select)
+            {
+                DeactivateLassoEraser();
+            }
+
             if (inkCanvas.EditingMode == InkCanvasEditingMode.Select)
             {
                 SymbolIconSelect.Foreground = new SolidColorBrush(Color.FromRgb(0, 136, 255));
@@ -427,6 +436,10 @@ namespace ScreenInkMaster
 
         private void Main_Grid_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // A shortcut box has focus and is recording a combination; the arrow and page
+            // keys below must not be interpreted as slide navigation while that happens.
+            if (IsCapturingShortcut) return;
+
             if (StackPanelPPTControls.Visibility != Visibility.Visible || currentMode != 0) return;
 
             if (e.Key == Key.Down || e.Key == Key.PageDown || e.Key == Key.Right || e.Key == Key.N || e.Key == Key.Space)
@@ -662,6 +675,45 @@ namespace ScreenInkMaster
                             currentStroke.Key.DrawingAttributes = currentStroke.Value.Item1;
                         }
                     }
+                }
+            }
+            else if (item.CommitType == TimeMachineHistoryType.LassoErase)
+            {
+                if (!item.StrokeHasBeenCleared)
+                {
+                    // Undo: reinsert at the recorded index so a stroke that was drawn
+                    // early goes back underneath the ones drawn after it. Ascending
+                    // order keeps later indices valid as earlier strokes are restored.
+                    var ordered = item.CurrentStroke?
+                        .OrderBy(stroke => item.StrokeIndexMap != null
+                                           && item.StrokeIndexMap.TryGetValue(stroke, out var index)
+                            ? index
+                            : int.MaxValue);
+
+                    if (ordered != null)
+                    {
+                        foreach (var stroke in ordered)
+                        {
+                            if (inkCanvas.Strokes.Contains(stroke)) continue;
+
+                            var target = inkCanvas.Strokes.Count;
+                            if (item.StrokeIndexMap != null
+                                && item.StrokeIndexMap.TryGetValue(stroke, out var recorded))
+                            {
+                                target = Math.Max(0, Math.Min(recorded, inkCanvas.Strokes.Count));
+                            }
+                            inkCanvas.Strokes.Insert(target, stroke);
+                        }
+                    }
+                }
+                else if (item.CurrentStroke != null)
+                {
+                    var toRemove = new StrokeCollection();
+                    foreach (var stroke in item.CurrentStroke)
+                    {
+                        if (inkCanvas.Strokes.Contains(stroke)) toRemove.Add(stroke);
+                    }
+                    if (toRemove.Count != 0) inkCanvas.Strokes.Remove(toRemove);
                 }
             }
             else if (item.CommitType == TimeMachineHistoryType.Clear)
@@ -1405,6 +1457,15 @@ namespace ScreenInkMaster
 
                 ComboBoxEraserType.SelectedIndex = Settings.Canvas.EraserType;
 
+                if (ComboBoxEraserToolMode != null)
+                    ComboBoxEraserToolMode.SelectedIndex = Settings.Canvas.EraserToolMode;
+                SyncEraserModeUi();
+                // Puts the pen's inverted tip into the right mode from the first launch.
+                ApplyInvertedStylusEraserMode();
+
+                // Builds the shortcut settings section and applies the saved key bindings.
+                InitializeShortcuts();
+
                 if (Settings.PowerPointSettings.IsAutoSaveScreenShotInPowerPoint)
                 {
                     ToggleSwitchAutoSaveScreenShotInPowerPoint.IsOn = true;
@@ -1516,6 +1577,7 @@ namespace ScreenInkMaster
             SettingsPageShapes,
             SettingsPageAppearance,
             SettingsPageToolbar,
+            SettingsPageShortcuts,
             SettingsPagePresentation,
             SettingsPageAdvanced,
             SettingsPageAbout
@@ -1548,6 +1610,17 @@ namespace ScreenInkMaster
 
         private void BtnErase_Click(object sender, RoutedEventArgs e)
         {
+            // The lasso eraser is a separate tool with its own gesture, so it takes
+            // over here instead of falling through to the InkCanvas erase modes.
+            if (IsLassoEraserSelected)
+            {
+                ActivateLassoEraser();
+                ImageEraser.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            DeactivateLassoEraser();
+
             forceEraser = true;
             forcePointEraser = !forcePointEraser;
             switch (Settings.Canvas.EraserType)
@@ -1563,10 +1636,9 @@ namespace ScreenInkMaster
             inkCanvas.EditingMode =
                 forcePointEraser ? InkCanvasEditingMode.EraseByPoint : InkCanvasEditingMode.EraseByStroke;
             drawingShapeMode = 0;
-            GeometryDrawingEraser.Brush = forcePointEraser
-                ? new SolidColorBrush(Color.FromRgb(0x23, 0xA9, 0xF2))
-                : new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66));
+            SetEraserButtonTint(isLasso: false);
             ImageEraser.Visibility = Visibility.Collapsed;
+            ApplyInvertedStylusEraserMode();
             inkCanvas_EditingModeChanged(inkCanvas, null);
             CancelSingleFingerDragMode();
         }
@@ -2033,6 +2105,7 @@ namespace ScreenInkMaster
         {
             inkColor = 6;
             forceEraser = false;
+            ExitLassoEraserForDrawing();
             inkCanvas.DefaultDrawingAttributes.Color = customInkColor;
             if (drawingAttributes != null) drawingAttributes.Color = customInkColor;
         }
@@ -2042,6 +2115,11 @@ namespace ScreenInkMaster
         private void ColorSwitchCheck()
         {
             //EraserContainer.Background = null;
+            // Picking a colour means the user wants to draw, so the lasso has to let go
+            // of the canvas first. Done here because every colour button funnels through
+            // this method, and the branches below do not all set an editing mode.
+            ExitLassoEraserForDrawing();
+
             ImageEraser.Visibility = Visibility.Visible;
             if (Main_Grid.Background == Brushes.Transparent)
             {
@@ -2153,6 +2231,7 @@ namespace ScreenInkMaster
         private void ReapplyActiveInkColor()
         {
             forceEraser = false;
+            ExitLassoEraserForDrawing();
             Color c = InkColorForIndex(inkColor);
             inkCanvas.DefaultDrawingAttributes.Color = c;
             if (drawingAttributes != null) drawingAttributes.Color = c;
@@ -2547,6 +2626,10 @@ namespace ScreenInkMaster
 
         private void inkCanvas_PreviewTouchDown(object sender, TouchEventArgs e)
         {
+            // Lasso erase is a single-contact gesture and must claim the touch before
+            // the multi-touch gesture bookkeeping below reinterprets it.
+            if (TryLassoTouchDown(e)) return;
+
             RegisterTouchContact(e.TouchDevice.Id);
             //When only 1 device, record center point
             if (dec.Count == 1)
@@ -2695,6 +2778,11 @@ namespace ScreenInkMaster
         private void inkCanvas_PreviewTouchUp(object sender, TouchEventArgs e)
         {
             lastTouchActivityTime = DateTime.Now;
+
+            // The lasso registered no contact on press, so the gesture bookkeeping
+            // below has nothing to unwind for it.
+            if (TryLassoTouchUp(e)) return;
+
             //Switch back to previous state after gesture completes
             if (dec.Count > 1)
             {
@@ -4137,6 +4225,10 @@ namespace ScreenInkMaster
         private bool isHighlighterActive = false;
         private void BorderHighlighterMode_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            // The highlighter is a drawing tool and sets no editing mode of its own,
+            // so the lasso has to release the canvas explicitly.
+            ExitLassoEraserForDrawing();
+
             isHighlighterActive = !isHighlighterActive;
             if (isHighlighterActive)
             {
@@ -7405,6 +7497,9 @@ namespace ScreenInkMaster
         bool isMouseDown = false;
         private void inkCanvas_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            // The lasso owns the whole drag when it is armed, so nothing below runs.
+            if (TryLassoMouseDown(e)) return;
+
             isMouseDown = true;
             if (NeedUpdateIniP())
             {
@@ -7414,6 +7509,8 @@ namespace ScreenInkMaster
 
         private void inkCanvas_MouseMove(object sender, MouseEventArgs e)
         {
+            if (TryLassoMouseMove(e)) return;
+
             if (isMouseDown)
             {
                 MouseTouchMove(e.GetPosition(inkCanvas));
@@ -7422,6 +7519,12 @@ namespace ScreenInkMaster
 
         private void inkCanvas_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            if (TryLassoMouseUp(e))
+            {
+                isMouseDown = false;
+                return;
+            }
+
             if (drawingShapeMode == 5 && lastTempStroke != null && lastTempStroke.StylusPoints != null && lastTempStroke.StylusPoints.Count > 0)
             {
                 Circle circle = new Circle(new Point(), 0, lastTempStroke);
@@ -8575,6 +8678,7 @@ namespace ScreenInkMaster
         {
             BorderClearInDelete.Visibility = Visibility.Collapsed;
             BorderTools.Visibility = Visibility.Collapsed;
+            if (BorderEraserSettings != null) BorderEraserSettings.Visibility = Visibility.Collapsed;
         }
 
         // --- Long-press on color buttons to customize/change color ---
@@ -8605,6 +8709,12 @@ namespace ScreenInkMaster
             if (_longPressedColorBorder == null) return;
 
             ContextMenu menu = new ContextMenu();
+
+            // Thickness first: it is the only reason to reach for this menu during a lesson,
+            // and it is the one control that disappears under the "Essentials only" toolbar
+            // preset. The colour-management items below are rare, one-off actions.
+            menu.Items.Add(CreateThicknessMenuItem());
+            menu.Items.Add(new Separator());
 
             MenuItem changeItem = new MenuItem { Header = "Change This Color..." };
             changeItem.Click += (s, ev) =>
@@ -8656,7 +8766,78 @@ namespace ScreenInkMaster
                 .Any(b => b.Visibility != Visibility.Visible);
             menu.Items.Add(restoreAllItem);
 
+            menu.PlacementTarget = _longPressedColorBorder;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Top;
             menu.IsOpen = true;
+        }
+
+        /// <summary>
+        /// Pen thickness stepper for the colour long-press menu. This is the fallback route
+        /// to thickness when the toolbar control is hidden, so it is reachable from a button
+        /// that can never be hidden: the pen colour the user is already holding.
+        ///
+        /// Both buttons drive <see cref="FloatBarThicknessSlider" /> through
+        /// <see cref="StepFloatBarThickness" />, so the value stays in step with the toolbar
+        /// stepper, the settings sliders and the saved setting. The slider works while
+        /// collapsed, which is what makes this possible.
+        /// </summary>
+        private MenuItem CreateThicknessMenuItem()
+        {
+            var row = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+
+            row.Children.Add(new TextBlock
+            {
+                Text = "Pen thickness",
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 12, 0),
+            });
+
+            var decrease = CreateThicknessStepButton("\u2212", "Thinner pen");
+            var valueText = new TextBlock
+            {
+                Width = 34,
+                TextAlignment = TextAlignment.Center,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var increase = CreateThicknessStepButton("+", "Thicker pen");
+
+            void RefreshValue()
+            {
+                var thickness = FloatBarThicknessSlider?.Value ?? Settings.Canvas.InkWidth;
+                valueText.Text = thickness.ToString("0.#");
+            }
+
+            decrease.Click += (s, e) => { StepFloatBarThickness(-ThicknessButtonStep); RefreshValue(); };
+            increase.Click += (s, e) => { StepFloatBarThickness(ThicknessButtonStep); RefreshValue(); };
+            RefreshValue();
+
+            row.Children.Add(decrease);
+            row.Children.Add(valueText);
+            row.Children.Add(increase);
+
+            // Thickness is adjusted in several taps, so the menu must survive a click.
+            return new MenuItem { Header = row, StaysOpenOnClick = true };
+        }
+
+        private static Button CreateThicknessStepButton(string glyph, string tooltip)
+        {
+            return new Button
+            {
+                Content = glyph,
+                Width = 30,
+                Height = 26,
+                FontSize = 14,
+                Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                ToolTip = tooltip,
+            };
         }
 
         private void ApplyColorToToolbarButton(System.Windows.Controls.Border border, Color newColor, bool save = true)
@@ -9052,6 +9233,10 @@ namespace ScreenInkMaster
 
         private void ImageEraser_MouseUp(object sender, MouseButtonEventArgs e)
         {
+            // A long press opened the tool picker, so the release must not also
+            // activate the eraser underneath it.
+            if (ConsumeEraserLongPress()) return;
+
             BtnErase_Click(BtnErase, e);
 
             ViewboxBtnColorBlackContent.BeginAnimation(OpacityProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(ColorSwiftOpacityDurationOff)));
